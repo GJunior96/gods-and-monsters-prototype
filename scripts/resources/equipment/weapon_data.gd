@@ -5,7 +5,7 @@ extends EquipmentData
 #@export var attack_pattern: AttackPattern
 @export var attacks: Array[AttackData]
 
-@export var cooldown: float = 0.5
+#@export var cooldown: float = 0.5
 @export var attack_range: float = 80
 @export var modifiers: Array[Modifier]
 

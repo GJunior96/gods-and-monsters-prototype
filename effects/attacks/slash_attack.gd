@@ -1,3 +1,4 @@
+class_name SlashAttack
 extends Node2D
 
 @onready var hit_area: Area2D = $Area2D

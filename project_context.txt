@@ -211,320 +211,60 @@
 
 ===== ARQUIVOS EXPORTADOS =====
 ====================================
-Arquivo: ./scripts/upgrades/upgrade_database.gd
+Arquivo: ./scripts/utils/shape_utils.gd
 Tipo: SCRIPT
 ====================================
-extends Node
+class_name ShapeUtils
 
-var upgrades: Array = []
-var _loaded := false
-var upgrades_by_id: Dictionary = {}
+static func arc(radius: float, thickness: float, angle: float, steps := 12) -> PackedVector2Array:
+	var points := []
 
-func _ensure_loaded():
-	if _loaded:
-		return
+	var start_angle = deg_to_rad(-angle / 2)
+	var end_angle = deg_to_rad(angle / 2)
 
-	upgrades = ResourceLoaderUtil._load_resources_from_folder("res://data/upgrades", UpgradeData.TYPE)
-	_loaded = true
+	# outer
+	for i in range(steps + 1):
+		var t = i / float(steps)
+		var a = lerp(start_angle, end_angle, t)
 
+		var dir = Vector2(cos(a), sin(a))
 
-func get_available(player, manager) -> Array:
-	_ensure_loaded()
+		var taper = sin(t * PI) # taper de 0 a 1 a 0 para criar um efeito de "afunilamento" no início e fim do arco
+		var offset = thickness * (1.0 - taper) * 0.5 # offset para manter o centro do arco consistente
 
-	var result := []
+		points.append(dir * (radius - offset))
 
-	for upgrade in upgrades:
-		if upgrade.can_offer(player, manager):
-			result.append(upgrade)
-
-	return result
-
-
-func get_by_id(id: String) -> UpgradeData:
-	_ensure_loaded()
-	return upgrades_by_id.get(id)
-
-
-===== FIM DO ARQUIVO =====
-
-
-====================================
-Arquivo: ./scripts/upgrades/upgrade_data.gd
-Tipo: SCRIPT
-====================================
-class_name UpgradeData
-extends Resource
-
-const TYPE := "UpgradeData"
-@export var id: String
-@export var name: String
-@export var description: String
-
-@export var rarity: int = 1
-@export var weight := 1.0
-@export var tags: Array[String] = []
-
-@export var max_stacks: int = 1
-
-
-func can_offer(player, manager) -> bool:
-    var stacks = manager.get_stack(id)
-    return stacks < max_stacks
-
-
-func apply(player, manager) -> void:
-    pass
-    
-
-===== FIM DO ARQUIVO =====
-
-
-====================================
-Arquivo: ./scripts/upgrades/types/upgrade_stat.gd
-Tipo: SCRIPT
-====================================
-class_name UpgradeStat
-extends UpgradeData
-
-@export var life_bonus := 0
-@export var speed_bonus := 0.0
-
-
-func apply(player, manager) -> void:
-	var stacks = manager.get_stack(id)
-	player.max_life += life_bonus * stacks
-	player.speed += speed_bonus * stacks
-
-
-===== FIM DO ARQUIVO =====
-
-
-====================================
-Arquivo: ./scripts/upgrades/types/upgrade_add_modifier.gd
-Tipo: SCRIPT
-====================================
-class_name UpgradeAddModifier
-extends UpgradeData
-
-@export var modifier: Modifier
-
-func apply(_player, manager) -> void:
-	var stacks = manager.get_stack(id)
-	for i in range(stacks):
-		manager.add_global_modifier(modifier)
-
-
-===== FIM DO ARQUIVO =====
-
-
-====================================
-Arquivo: ./scripts/upgrades/types/upgrade_add_equipment.gd
-Tipo: SCRIPT
-====================================
-class_name UpgradeAddEquipment
-extends UpgradeData
-
-@export var equipment: EquipmentData
-
-func apply(player, manager) -> void:
-	var stacks = manager.get_stack(id)
-	if stacks == 1:
-		player.equip(equipment)
-
-===== FIM DO ARQUIVO =====
-
-
-====================================
-Arquivo: ./scripts/upgrades/types/upgrade_add_attack.gd
-Tipo: SCRIPT
-====================================
-class_name UpgradeAddAttack
-extends UpgradeData
-
-@export var attack: AttackData
-
-func apply(player, manager) -> void:
-    var stacks = manager.get_stack(id)
-
-    if stacks <= 0:
-        return
-
-    if stacks == 1:
-        manager.add_extra_attack(attack)
-
-    var weapon = player.equipment_manager.get_weapon()
-    if not weapon:
-        return
-
-    var final_data = weapon.get_runtime_data()
-
-    for a in final_data.attacks:
-        if a.resource_path == attack.resource_path:
-            return
-
-    final_data.attacks.append(attack.duplicate(true))
-
-===== FIM DO ARQUIVO =====
-
-
-====================================
-Arquivo: ./scripts/ui/upgrades/upgrade_ui.gd
-Tipo: SCRIPT
-====================================
-extends Control
-
-@onready var buttons = [
-	$CenterContainer/Panel/VBoxContainer/Option1,
-	$CenterContainer/Panel/VBoxContainer/Option2,
-	$CenterContainer/Panel/VBoxContainer/Option3
-]
-
-var current_upgrades := []
-var player
-
-func _ready():
-	visible = false
-	process_mode = Node.PROCESS_MODE_ALWAYS
-
-
-func hide_upgrade():
-	visible = false
-
-
-func _show_upgrades(p):
-	player = p
-	current_upgrades = UpgradeRoll.roll_upgrades(player, buttons.size())
-
-	for i in range(buttons.size()):
-		if i < current_upgrades.size():
-			var up = current_upgrades[i]
-			buttons[i].visible = true
-			buttons[i].text = _format_upgrade(up)
-			buttons[i].pressed.connect(_on_upgrade_selected.bind(i))
-		else:
-			buttons[i].visible = false
-
-	show()
-	get_tree().paused = true
-
-
-func _on_upgrade_selected(index):
-	var upgrade = current_upgrades[index]
-
-	player.upgrade_manager.apply_upgrade(upgrade)
-
-	_close()
-
-
-func _close():
-	get_tree().paused = false
-	hide()
-
-
-func _format_upgrade(upgrade: UpgradeData) -> String:
-	return "%s\n%s" % [upgrade.name, upgrade.description]
-
-
-===== FIM DO ARQUIVO =====
-
-
-====================================
-Arquivo: ./scripts/systems/upgrades/upgrade_roll.gd
-Tipo: SCRIPT
-====================================
-class_name UpgradeRoll
-
-static func roll_upgrades(player, count := 3) -> Array:
-	var pool = UpgradeDatabase.get_available(player, player.upgrade_manager)
-
-	var result := []
-
-	for i in range(count):
-		if pool.is_empty():
-			break
+	# inner
+	for i in range(steps, -1, -1):
+		var t = i / float(steps)
+		var a = lerp(start_angle, end_angle, t)
 		
-		var chosen = _weighted_random(pool)
-		result.append(chosen)
-		pool.erase(chosen)
+		var dir = Vector2(cos(a), sin(a))
 
-	return result
+		var taper = sin(t * PI) # mesmo taper para a parte interna
+		var offset = thickness * (1.0 - taper) * 0.5 # mesmo offset para manter o centro consistente
 
-
-static func _weighted_random(list):
-	var total_weight = 0.0
-	for item in list:
-		total_weight += item.weight
-
-	var r = randf() * total_weight
-
-	for item in list:
-		r -= item.weight
-		if r <= 0:
-			return item
-
-	return list[0] # Fallback, should not happen
+		points.append(dir * (radius - thickness + offset))
 
 
-===== FIM DO ARQUIVO =====
+	return points
 
+static func cone(radius: float, angle: float, steps := 12) -> PackedVector2Array:
+	var points := []
 
-====================================
-Arquivo: ./scripts/systems/upgrades/upgrade_manager.gd
-Tipo: SCRIPT
-====================================
-class_name UpgradeManager
-extends Node
+	var start_angle = deg_to_rad(-angle / 2)
+	var end_angle = deg_to_rad(angle / 2)
 
-var player
-var upgrades := {} # id -> stacks
-var global_modifiers: Array[Modifier] = []
-var extra_attacks: Array[AttackData] = []
+	for i in range(steps + 1):
+		var t = i / float(steps)
+		var a = lerp(start_angle, end_angle, t)
 
+		var dir = Vector2(cos(a), sin(a))
+		points.append(dir * radius)
+		
+	points.append(Vector2.ZERO) # centro do cone
 
-func setup(p):
-	player = p
-
-
-func apply_upgrade(upgrade: UpgradeData):
-	var current = upgrades.get(upgrade.id, 0)
-	upgrades[upgrade.id] = current + 1
-
-	rebuild()
-
-
-func rebuild():
-	# Clear all modifiers
-	global_modifiers.clear()
-
-	# reset base stats
-	reset_player_stats()
-
-	# Reapply all upgrades
-	for id in upgrades.keys():
-		var upgrade = UpgradeDatabase.get_by_id(id)
-		if upgrade:
-			upgrade.apply(player, self)
-
-
-func reset_player_stats():
-	player.speed = player.base_speed
-	player.max_life = player.base_max_life
-
-
-func get_stack(id: String) -> int:
-	return upgrades.get(id, 0)
-
-
-func add_modifier(modifier: Modifier) -> void:
-	global_modifiers.append(modifier)
-
-
-func get_modifiers() -> Array:
-	return global_modifiers
-
-
-func add_extra_attack(attack: AttackData) -> void:
-	extra_attacks.append(attack)
+	return points
 
 ===== FIM DO ARQUIVO =====
 
@@ -559,9 +299,12 @@ func try_attack() -> void:
 		return
 	_runtime_data = player.equipment_manager.get_final_weapon_data(data)
 
-	var attack = _runtime_data.attacks[0] # TODO: select attack based on pattern
+	#var attack = _runtime_data.attacks[0] # TODO: select attack based on pattern
 
-	_runtime_data.attack_pattern.execute(self, player, attack)
+	for attack in _runtime_data.attacks:
+		attack.pattern.execute(self, player, attack)
+
+	#_runtime_data.attack_pattern.execute(self, player, attack)
 
 
 	player.update_target()
@@ -576,80 +319,153 @@ func try_attack() -> void:
 func get_runtime_data() -> WeaponData:
 	return _runtime_data
 
+
 ===== FIM DO ARQUIVO =====
 
 
 ====================================
-Arquivo: ./scripts/systems/equipment/equipment_manager.gd
+Arquivo: ./scripts/systems/combat/modifiers/modifier_type.gd
 Tipo: SCRIPT
 ====================================
-class_name EquipmentManager
-extends Node
+class_name ModifierType
 
-@onready var weapon_slot: EquipmentSlot = $WeaponSlot
-#@onready var defense_slot: EquipmentSlot = $DefenseSlot
-#@onready var magic_slot: EquipmentSlot = $MagicSlot
-var player: Node2D
-#var slots := {}
-var slots: Dictionary[SlotType.Type, EquipmentSlot] = {}
+enum Type {
+	ADDITIVE,
+	MULTIPLICATIVE
+}
 
 
-func setup(_player: Node2D) -> void:
-	player = _player
+===== FIM DO ARQUIVO =====
 
 
-func _ready():
-	EventBus.attack_requested.connect(_on_attack_requested)
+====================================
+Arquivo: ./scripts/systems/combat/modifiers/modifier.gd
+Tipo: SCRIPT
+====================================
+class_name Modifier
+extends Resource
 
-	slots[SlotType.Type.WEAPON] = $WeaponSlot
-	#slots["defense"] = $DefenseSlot
-	#slots["magic"] = $MagicSlot
-
-
-func equip(data: EquipmentData, _player) -> void:
-	var equipment = data.create_instance(player)
-	var slot = slots[data.slot_type]
-
-	slot.equip(equipment)
+func apply(_attack_data: WeaponData) -> void:
+	pass
 
 
-func _on_attack_requested() -> void:
-	var slot = slots[SlotType.Type.WEAPON]
-
-	for eq in slot.equipments:
-		if eq is WeaponBase:
-			eq.try_attack()
+===== FIM DO ARQUIVO =====
 
 
-func get_final_weapon_data(base_data: WeaponData) -> WeaponData:
-	var final = base_data.duplicate(true)
+====================================
+Arquivo: ./scripts/systems/combat/attacks/attack_pattern_melee.gd
+Tipo: SCRIPT
+====================================
+class_name MeleeAttack
+extends AttackPattern
 
-	var additive_mods := []
-	var multiplicative_mods := []
+var _already_hit = {}
 
-	for mod in base_data.modifiers:
-		_sort_modifiers(mod, additive_mods, multiplicative_mods)
+func execute(_equipment, player, attack: AttackData):
+	_already_hit.clear()
 
-	for mod in player.upgrade_manager.get_modifiers():
-		_sort_modifiers(mod, additive_mods, multiplicative_mods)
+	var attack_instance = attack.attack_scene.instantiate()
+	var forward = player.attack_direction.normalized()
 
-	for mod in additive_mods:
-		mod.apply(final)
-
-	for mod in multiplicative_mods:
-		mod.apply(final)
-
-	for atk in player.upgrade_manager.extra_attacks:
-		final.attacks.append(atk.duplicate(true))
-
-	return final
+	player.get_parent().add_child(attack_instance)
 
 
-func _sort_modifiers(mod, additive_mods, multiplicative_mods) -> void:
-	if mod.type == ModifierType.Type.ADDITIVE:
-		additive_mods.append(mod)
-	elif mod.type == ModifierType.Type.MULTIPLICATIVE:
-		multiplicative_mods.append(mod)
+	attack_instance.global_position = player.global_position
+	attack_instance.setup(forward, attack)
+	attack_instance.hit_detected.connect(_on_hit_detected.bind(attack, player))
+
+func _apply_damage(targets, attack: AttackData, player):
+	for enemy in targets:
+
+		var dir = (enemy.global_position - player.global_position).normalized()
+		var context = {
+			"damage": attack.damage,
+			"knockback": attack.knockback_force,
+			"source": player,
+			"direction": dir
+		}
+
+		attack.hit_policy.apply(enemy, context)
+
+
+func _on_hit_detected(targets: Array, attack: AttackData, player) -> void:
+	var valid_targets = []
+	for target in targets:
+		if _already_hit.has(target):
+			continue
+		
+		_already_hit[target] = true
+		valid_targets.append(target)
+
+	if valid_targets.size() > 0:
+		_apply_damage(valid_targets, attack, player)
+
+
+===== FIM DO ARQUIVO =====
+
+
+====================================
+Arquivo: ./scripts/systems/combat/attacks/attack_pattern.gd
+Tipo: SCRIPT
+====================================
+class_name AttackPattern
+extends Resource
+
+func execute(equipment, player, attack: AttackData):
+	pass
+
+===== FIM DO ARQUIVO =====
+
+
+====================================
+Arquivo: ./scripts/resources/shapes/shape_data.gd
+Tipo: SCRIPT
+====================================
+class_name ShapeData
+extends Resource
+
+func generate() -> PackedVector2Array:
+	return PackedVector2Array()
+
+func get_inner_radius() -> float:
+	return 0.0
+
+===== FIM DO ARQUIVO =====
+
+
+====================================
+Arquivo: ./scripts/resources/shapes/cone_shape.gd
+Tipo: SCRIPT
+====================================
+class_name ConeShapeData
+extends ShapeData
+
+@export var radius: float = 50.0
+@export var angle: float = 90.0
+@export var steps: int = 12
+
+func generate() -> PackedVector2Array:
+	return ShapeUtils.cone(radius,angle, steps)
+
+
+===== FIM DO ARQUIVO =====
+
+
+====================================
+Arquivo: ./scripts/resources/shapes/arc_shape.gd
+Tipo: SCRIPT
+====================================
+class_name ArcShapeData
+extends ShapeData
+
+@export var radius: float = 50
+@export var thickness: float = 12
+@export var angle: float = 90
+@export var filled := false
+
+func generate() -> PackedVector2Array:
+	return ShapeUtils.arc(radius, thickness, angle)
+
 
 
 ===== FIM DO ARQUIVO =====
@@ -663,7 +479,7 @@ class_name WeaponData
 extends EquipmentData
 
 @export var weapon_scene: PackedScene
-@export var attack_pattern: AttackPattern
+#@export var attack_pattern: AttackPattern
 @export var attacks: Array[AttackData]
 
 @export var cooldown: float = 0.5
@@ -682,61 +498,227 @@ func create_instance(player) -> EquipmentBase:
 
 
 ====================================
-Arquivo: ./scenes/ui/UpgradeUI.tscn
+Arquivo: ./scripts/resources/attacks/attack_data.gd
+Tipo: SCRIPT
+====================================
+class_name AttackData
+extends Resource
+
+@export var attack_scene: PackedScene
+@export var pattern: AttackPattern
+@export var hit_policy: HitPolicy
+@export var damage: float = 10.0
+@export var knockback_force: float = 150.0
+
+@export var shape: ShapeData
+@export var hit_shape: ShapeData
+
+@export var attack_duration: float = 0.12
+@export var hit_start: float = 0.2
+@export var hit_end: float = 0.5
+
+@export var crit_chance: float = 0.0
+@export var crit_multiplier: float = 1.0
+
+@export var chain_count: int = 0
+@export var split_count: int = 0
+@export var split_angle: float = 0.0
+
+@export var swing_angle: float = 90.0
+
+===== FIM DO ARQUIVO =====
+
+
+====================================
+Arquivo: ./scenes/equipment/Weapon.tscn
 Tipo: SCENE
 ====================================
-[gd_scene load_steps=2 format=3 uid="uid://bcdx48b1luddu"]
+[gd_scene load_steps=2 format=3 uid="uid://b4oyejcey257m"]
 
-[ext_resource type="Script" uid="uid://bddwdj84seie" path="res://scripts/ui/upgrades/upgrade_ui.gd" id="1_t4xms"]
+[ext_resource type="Script" uid="uid://e5jipjjkpas6" path="res://scripts/systems/equipment/weapon_base.gd" id="1_2o6pn"]
 
-[node name="UpgradeUI" type="Control"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("1_t4xms")
+[node name="WeaponBase" type="Node2D"]
+script = ExtResource("1_2o6pn")
 
-[node name="CenterContainer" type="CenterContainer" parent="."]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -20.0
-offset_top = -20.0
-offset_right = 20.0
-offset_bottom = 20.0
-grow_horizontal = 2
-grow_vertical = 2
 
-[node name="Panel" type="Panel" parent="CenterContainer"]
-layout_mode = 2
+===== FIM DO ARQUIVO =====
 
-[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/Panel"]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -20.0
-offset_top = -20.0
-offset_right = 20.0
-offset_bottom = 20.0
-grow_horizontal = 2
-grow_vertical = 2
 
-[node name="Option1" type="Button" parent="CenterContainer/Panel/VBoxContainer"]
-layout_mode = 2
+====================================
+Arquivo: ./effects/slash/arc_slash.tscn
+Tipo: SCENE
+====================================
+[gd_scene load_steps=2 format=3 uid="uid://c6m2m5mov0tcc"]
 
-[node name="Option2" type="Button" parent="CenterContainer/Panel/VBoxContainer"]
-layout_mode = 2
+[ext_resource type="Script" uid="uid://do4cd8rowawb8" path="res://effects/slash/arc_slash.gd" id="1_urlpw"]
 
-[node name="Option3" type="Button" parent="CenterContainer/Panel/VBoxContainer"]
-layout_mode = 2
+[node name="ArcSlash" type="Node2D"]
+script = ExtResource("1_urlpw")
+
+[node name="Area2D" type="Area2D" parent="."]
+collision_layer = 8
+collision_mask = 16
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Area2D"]
+
+[connection signal="area_entered" from="Area2D" to="." method="_on_area_2d_area_entered"]
+
+
+===== FIM DO ARQUIVO =====
+
+
+====================================
+Arquivo: ./effects/slash/arc_slash.gd
+Tipo: SCRIPT
+====================================
+extends Node2D
+
+@onready var hit_area: Area2D = $Area2D
+@onready var collision: CollisionPolygon2D = $Area2D/CollisionPolygon2D
+
+@export var is_debug := false
+
+var data: AttackData
+
+var _time := 0.0
+var _start_rotation := 0.0
+var base_rotation := 0.0
+var _hit_active := false
+
+signal hit_detected(targets: Array)
+
+
+func _ready() -> void:
+	_set_hit_active(false)
+	
+	_time = 0.0
+	queue_redraw()
+
+	if not hit_area.area_entered.is_connected(_on_area_2d_area_entered):
+		hit_area.area_entered.connect(_on_area_2d_area_entered)
+
+
+func _draw() -> void:
+	var points = data.shape.generate()
+	draw_polygon(points, [Color.WHITE])
+
+	# DEBUG
+	if is_debug:
+		draw_line(Vector2.ZERO, Vector2.RIGHT * data.shape.radius, Color.RED, 3) # frente
+		draw_line(Vector2.ZERO, Vector2.UP * data.shape.radius, Color.BLUE, 2) # cima
+		draw_line(Vector2.ZERO, Vector2.RIGHT * 50, Color.GREEN, 3) # direcao do ataque
+		draw_circle(Vector2.ZERO, 5, Color.GREEN) # centro do slash
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	var t = _time / data.attack_duration
+
+	# animacao rotacao
+	var swing = lerp_angle(_start_rotation, _start_rotation + deg_to_rad(data.swing_angle), t)
+
+	rotation = base_rotation + swing
+
+	# hit frame
+	if not _hit_active and t >= data.hit_start:
+		_set_hit_active(true)
+
+	if _hit_active and t >= data.hit_end:
+		_set_hit_active(false)
+
+	modulate.a = 1.0 - t
+	if t >= 1.0:
+		queue_free()
+
+
+func setup(direction: Vector2, attack_data: AttackData) -> void:
+	data = attack_data
+	base_rotation = direction.angle() + PI
+
+	if data and data.hit_shape:
+		collision.polygon = data.hit_shape.generate()
+	_start_rotation = -deg_to_rad(data.swing_angle / 2)
+
+
+func _set_hit_active(active: bool) -> void:
+	_hit_active = active
+	if hit_area:
+		hit_area.monitoring = active
+
+
+func _on_area_2d_area_entered(area: Area2D) -> void:
+	if not _hit_active:
+		return
+	
+	var enemy = area.get_parent()
+
+	if enemy is Enemy:
+		hit_detected.emit([enemy])
+
+
+===== FIM DO ARQUIVO =====
+
+
+====================================
+Arquivo: ./data/equipment/weapons/sword_data.tres
+Tipo: TRES
+====================================
+[gd_resource type="Resource" script_class="WeaponData" load_steps=20 format=3 uid="uid://dnqbqfgefxr0v"]
+
+[ext_resource type="Script" uid="uid://crjms84mooixl" path="res://scripts/systems/combat/attacks/attack_pattern_melee.gd" id="1_my68t"]
+[ext_resource type="PackedScene" uid="uid://c6m2m5mov0tcc" path="res://effects/slash/arc_slash.tscn" id="2_pc32y"]
+[ext_resource type="Script" uid="uid://bislmwbuulstf" path="res://scripts/resources/equipment/weapon_data.gd" id="3_pc32y"]
+[ext_resource type="Script" uid="uid://6p1kdo02pawy" path="res://scripts/resources/attacks/attack_data.gd" id="3_sy21l"]
+[ext_resource type="Script" uid="uid://bsknupp63dlxw" path="res://scripts/resources/shapes/cone_shape.gd" id="4_okgb1"]
+[ext_resource type="Script" uid="uid://bn40ld13rhgxn" path="res://scripts/systems/combat/hit/hit_policy.gd" id="4_ola51"]
+[ext_resource type="PackedScene" uid="uid://b4oyejcey257m" path="res://scenes/equipment/Weapon.tscn" id="4_rgl6o"]
+[ext_resource type="Script" uid="uid://fncejebq5o0l" path="res://scripts/systems/combat/hit/damage_policy.gd" id="5_1ay0g"]
+[ext_resource type="Script" uid="uid://dy4fgv2rbd0th" path="res://scripts/systems/combat/hit/composite_hit_policy.gd" id="5_5wuh4"]
+[ext_resource type="Script" uid="uid://bmejlq1oy7ska" path="res://scripts/resources/shapes/arc_shape.gd" id="5_sy21l"]
+[ext_resource type="Script" uid="uid://d0mgk7lia85k1" path="res://scripts/systems/combat/hit/knockback_policy.gd" id="6_b3yfv"]
+[ext_resource type="Script" uid="uid://cak03ua1wmrtk" path="res://scripts/systems/combat/modifiers/modifier.gd" id="7_jyf0i"]
+
+[sub_resource type="Resource" id="Resource_g57gn"]
+script = ExtResource("5_1ay0g")
+metadata/_custom_type_script = "uid://fncejebq5o0l"
+
+[sub_resource type="Resource" id="Resource_dbhko"]
+script = ExtResource("6_b3yfv")
+metadata/_custom_type_script = "uid://d0mgk7lia85k1"
+
+[sub_resource type="Resource" id="Resource_ola51"]
+script = ExtResource("5_5wuh4")
+policies = Array[ExtResource("4_ola51")]([SubResource("Resource_g57gn"), SubResource("Resource_dbhko")])
+metadata/_custom_type_script = "uid://dy4fgv2rbd0th"
+
+[sub_resource type="Resource" id="Resource_5wuh4"]
+script = ExtResource("4_okgb1")
+metadata/_custom_type_script = "uid://bsknupp63dlxw"
+
+[sub_resource type="Resource" id="Resource_1ay0g"]
+script = ExtResource("1_my68t")
+metadata/_custom_type_script = "uid://crjms84mooixl"
+
+[sub_resource type="Resource" id="Resource_b3yfv"]
+script = ExtResource("5_sy21l")
+metadata/_custom_type_script = "uid://bmejlq1oy7ska"
+
+[sub_resource type="Resource" id="Resource_tuh14"]
+script = ExtResource("3_sy21l")
+attack_scene = ExtResource("2_pc32y")
+pattern = SubResource("Resource_1ay0g")
+hit_policy = SubResource("Resource_ola51")
+shape = SubResource("Resource_b3yfv")
+hit_shape = SubResource("Resource_5wuh4")
+metadata/_custom_type_script = "uid://6p1kdo02pawy"
+
+[resource]
+script = ExtResource("3_pc32y")
+weapon_scene = ExtResource("4_rgl6o")
+attacks = Array[ExtResource("3_sy21l")]([SubResource("Resource_tuh14")])
+id = "weapon_sword_basic"
+name = "Sword Basic"
+metadata/_custom_type_script = "uid://bislmwbuulstf"
 
 
 ===== FIM DO ARQUIVO =====

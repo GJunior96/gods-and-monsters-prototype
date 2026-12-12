@@ -5,12 +5,17 @@ var is_game_over := false
 
 signal request_game_over_screen(time)
 
+
 func _ready():
 	var player = get_tree().get_first_node_in_group("player")
-	var game_over_iu = get_tree().get_first_node_in_group("game_over_ui")
+	var game_over_ui = get_tree().get_first_node_in_group("game_over_ui")
 
-	player.game_over.connect(_on_game_over)
-	game_over_iu.restart_game.connect(_on_restart_game)
+	if player != null:
+		player.game_over.connect(_on_game_over)
+
+	if game_over_ui != null:
+		game_over_ui.restart_game.connect(_on_restart_game)
+	print("ShogarTEst Iniciado")
 
 
 func _process(delta):

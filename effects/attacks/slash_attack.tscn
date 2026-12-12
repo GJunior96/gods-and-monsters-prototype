@@ -1,9 +1,9 @@
 [gd_scene load_steps=2 format=3 uid="uid://c6m2m5mov0tcc"]
 
-[ext_resource type="Script" uid="uid://do4cd8rowawb8" path="res://effects/slash/arc_slash.gd" id="1_urlpw"]
+[ext_resource type="Script" uid="uid://do4cd8rowawb8" path="res://effects/attacks/slash_attack.gd" id="1_cs6ur"]
 
 [node name="ArcSlash" type="Node2D"]
-script = ExtResource("1_urlpw")
+script = ExtResource("1_cs6ur")
 
 [node name="Area2D" type="Area2D" parent="."]
 collision_layer = 8

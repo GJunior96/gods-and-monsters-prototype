@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3 uid="uid://ua6esb6vwds6"]
+
+[ext_resource type="Script" uid="uid://elcpk30kitl1" path="res://tools/character_lab/character_preview.gd" id="1_t7jm7"]
+
+[node name="CharacterPreview" type="Node2D"]
+texture_filter = 1
+script = ExtResource("1_t7jm7")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]

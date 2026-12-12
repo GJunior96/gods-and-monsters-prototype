@@ -24,10 +24,18 @@ func try_attack() -> void:
 		return
 	_runtime_data = player.equipment_manager.get_final_weapon_data(data)
 
+	var now = Time.get_ticks_msec() / 1000.0
+
 	#var attack = _runtime_data.attacks[0] # TODO: select attack based on pattern
 
 	for attack in _runtime_data.attacks:
+		if now - attack.last_attack_time < attack.cooldown:
+			continue
+
 		attack.pattern.execute(self, player, attack)
+
+		attack.last_attack_time = now
+
 
 	#_runtime_data.attack_pattern.execute(self, player, attack)
 
