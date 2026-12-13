@@ -4,6 +4,7 @@ extends Resource
 @export var attack_scene: PackedScene
 @export var pattern: AttackPattern
 @export var hit_policy: HitPolicy
+@export var attack_id: StringName
 @export var damage: float = 10.0
 @export var knockback_force: float = 150.0
 

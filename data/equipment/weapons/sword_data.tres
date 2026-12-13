@@ -43,6 +43,7 @@ script = ExtResource("3_sy21l")
 attack_scene = ExtResource("2_pc32y")
 pattern = SubResource("Resource_1ay0g")
 hit_policy = SubResource("Resource_ola51")
+attack_id = &"Slash"
 shape = SubResource("Resource_b3yfv")
 hit_shape = SubResource("Resource_5wuh4")
 metadata/_custom_type_script = "uid://6p1kdo02pawy"

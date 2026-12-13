@@ -43,3 +43,5 @@ Thumbs.db
 *.bak
 *.tmp
 
+# Windows metadata
+*:Zone.Identifier

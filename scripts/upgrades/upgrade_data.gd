@@ -14,10 +14,10 @@ const TYPE := "UpgradeData"
 
 
 func can_offer(player, manager) -> bool:
-    var stacks = manager.get_stack(id)
-    return stacks < max_stacks
+	var stacks = manager.get_stack(id)
+	return stacks < max_stacks
 
 
 func apply(player, manager) -> void:
-    pass
-    
+	pass
+	
