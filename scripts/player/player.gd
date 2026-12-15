@@ -44,6 +44,14 @@ signal on_kill
 signal on_damage_taken
 
  
+func _enter_tree() -> void:
+	GameManager.register_player(game_over)
+
+
+func _exit_tree() -> void:
+	GameManager.unregister_player(game_over)
+
+
 func _ready():
 	_damage_timer = Timer.new()
 	_damage_timer.name = "DamageTimer"

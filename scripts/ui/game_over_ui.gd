@@ -1,12 +1,17 @@
 extends CanvasLayer
 
-@onready var time_label = $VBoxContainer/TimeLabel
+var time_label: Label
 
 signal restart_game
 
-func _ready():
+func _enter_tree() -> void:
+	time_label = $VBoxContainer/TimeLabel
 	visible = false
-	GameManager.request_game_over_screen.connect(display)
+	GameManager.register_game_over_ui(restart_game, display)
+
+
+func _exit_tree() -> void:
+	GameManager.unregister_game_over_ui(restart_game, display)
 
 
 func display(time_survived):

@@ -6,16 +6,28 @@ var is_game_over := false
 signal request_game_over_screen(time)
 
 
-func _ready():
-	var player = get_tree().get_first_node_in_group("player")
-	var game_over_ui = get_tree().get_first_node_in_group("game_over_ui")
+func register_player(game_over: Signal) -> void:
+	if not game_over.is_connected(_on_game_over):
+		game_over.connect(_on_game_over)
 
-	if player != null:
-		player.game_over.connect(_on_game_over)
 
-	if game_over_ui != null:
-		game_over_ui.restart_game.connect(_on_restart_game)
-	print("ShogarTEst Iniciado")
+func unregister_player(game_over: Signal) -> void:
+	if game_over.is_connected(_on_game_over):
+		game_over.disconnect(_on_game_over)
+
+
+func register_game_over_ui(restart_game: Signal, display: Callable) -> void:
+	if not restart_game.is_connected(_on_restart_game):
+		restart_game.connect(_on_restart_game)
+	if not request_game_over_screen.is_connected(display):
+		request_game_over_screen.connect(display)
+
+
+func unregister_game_over_ui(restart_game: Signal, display: Callable) -> void:
+	if restart_game.is_connected(_on_restart_game):
+		restart_game.disconnect(_on_restart_game)
+	if request_game_over_screen.is_connected(display):
+		request_game_over_screen.disconnect(display)
 
 
 func _process(delta):
