@@ -37,25 +37,39 @@ func _on_attack_requested() -> void:
 
 
 func get_final_weapon_data(base_data: WeaponData) -> WeaponData:
-	var final = base_data.duplicate(true)
+	var final: WeaponData = base_data.duplicate(true)
 
-	var additive_mods := []
-	var multiplicative_mods := []
+	var local_additive := []
+	var local_multiplicative := []
+	var global_additive := []
+	var global_multiplicative := []
 
 	for mod in base_data.modifiers:
-		_sort_modifiers(mod, additive_mods, multiplicative_mods)
+		_sort_modifiers(mod, local_additive, local_multiplicative)
 
 	for mod in player.upgrade_manager.get_modifiers():
-		_sort_modifiers(mod, additive_mods, multiplicative_mods)
+		_sort_modifiers(mod, global_additive, global_multiplicative)
 
-	for mod in additive_mods:
+	for mod in local_additive:
 		mod.apply(final)
 
-	for mod in multiplicative_mods:
-		mod.apply(final)
-
+	var original_count := final.attacks.size()
 	for atk in player.upgrade_manager.extra_attacks:
 		final.attacks.append(atk.duplicate(true))
+
+	for mod in global_additive:
+		mod.apply(final)
+
+	# Os multiplicadores locais só recebem os ataques originais, já com os bônus aditivos.
+	if not local_multiplicative.is_empty():
+		var extras := final.attacks.slice(original_count)
+		final.attacks.resize(original_count)
+		for mod in local_multiplicative:
+			mod.apply(final)
+		final.attacks.append_array(extras)
+
+	for mod in global_multiplicative:
+		mod.apply(final)
 
 	return final
 
