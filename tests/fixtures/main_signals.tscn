@@ -1,0 +1,7 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://tests/session/test_game_manager_signals.gd" id="1"]
+[ext_resource type="PackedScene" path="res://main.tscn" id="2"]
+
+[node name="Test" instance=ExtResource("2")]
+script = ExtResource("1")
