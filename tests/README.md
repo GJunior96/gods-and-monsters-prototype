@@ -10,6 +10,7 @@ Na raiz do projeto:
 .\tests\run_tests.ps1 -List
 .\tests\run_tests.ps1
 .\tests\run_tests.ps1 -Group enemies
+.\tests\run_tests.ps1 -Group combat
 .\tests\run_tests.ps1 -Group upgrades
 .\tests\run_tests.ps1 -Test test_upgrade_availability
 .\tests\run_tests.ps1 -Test test_damage
@@ -23,6 +24,8 @@ Cada caso roda em um processo headless separado, a 60 FPS simulados e com sement
 Consulte `$LASTEXITCODE`: zero indica sucesso. A execução falha em caso de erro, aviso do motor, vazamento, timeout, filtro sem correspondência, código de saída diferente de zero ou ausência de confirmação de término. Os diagnósticos de controles `misc2` ficam nos logs. Apenas `test_restart_failure` espera dois erros específicos ao recarregar sem cena atual. Os logs completos em `tests/logs/` são locais, ignorados pelo Git e substituídos a cada execução do caso. Execute uma bateria por vez.
 
 ## Cobertura
+
+- `combat` cobre o disparo manual da espada equipada, impactos em inimigos reais, knockback, eliminação, alcance e duas execuções melee simultâneas. Para testar cooldowns de 10 e 30 s sem esperar, o segundo caso desloca o histórico em 15 s pelo suporte `recording_weapon.gd`. Os dois padrões e as colisões são reais.
 
 - `player` cobre dano, invulnerabilidade, pausa, remoção e encerramento com timer ativo.
 - `enemies` cobre spawn, contato individual e com 200 inimigos, estados, registro, seleção de alvos e 180 segundos de progressão. A subclasse de teste conta chamadas a `take_damage()`, sem medir consultas internas à física.
@@ -47,6 +50,35 @@ A F03 e a F13 usam `tests/support/recording_weapon.gd` para registrar os ataques
 Para conferir a contagem de uma suíte, procure o marcador `TEST_DONE` no log de cada caso. Cada chamada a `check()` conta uma vez, inclusive dentro de laços.
 
 Para complementar a bateria, execute a cena principal sem FPS fixo com `godot --headless --path . --verbose --quit-after 120` e repita com 900 frames. Valide também o gameplay visualmente.
+
+## Caracterização do combate
+
+As cenas em `tests/diagnostics/` ficam fora da descoberta `test_*.tscn`. Execute na raiz com Godot 4.5.1. O marcador `TEST_DONE` atesta a conclusão das verificações de suporte. Os resultados das pendências são observações e podem mudar após as correções.
+
+```powershell
+godot --headless --path . --fixed-fps 60 --quit-after 1600 res://tests/diagnostics/characterize_combat.tscn
+godot --headless --path . --max-fps 60 --quit-after 1600 res://tests/diagnostics/characterize_combat.tscn
+godot --headless --path . --max-fps 60 --quit-after 1000 res://tests/diagnostics/benchmark_weapon_composition.tscn
+```
+
+- F06 usa o padrão gravador com IDs repetidos e um ID vazio, que provoca um aviso intencional. Cada passo desloca em 15 s os horários registrados.
+- F07 aguarda pelo menos 600 ms reais com a árvore pausada e compara o tempo do golpe com a disponibilidade na retomada.
+- F09 registra a mira, o eixo da arma, a base do golpe e as direções centrais do arco e da colisão na primeira amostra ativa. Compara dano à frente e atrás nas quatro direções, na origem e com a transformação do Player em `main.tscn`. A inspeção visual em tela continua necessária.
+- F10 instrumenta o método real de ativação em passos manuais de 1/60 e 1/10 s. Alternâncias dentro do mesmo passo não demonstram contatos físicos adicionais.
+- F11 compara duas cenas simultâneas contra o mesmo alvo, com padrões distintos e com um único padrão compartilhado. Cada cena registra seus próprios sinais de contato.
+- F08 usa entrada contínua, uma arma por vez, 30 passos de aquecimento e 120 passos de física por amostra. Conta solicitações, cenas de ataque e chamadas à composição. Cronometra somente a chamada ao método original de composição. Repita três vezes sem FPS fixo, pois o cooldown atual usa tempo real.
+
+### Referência da Etapa 0 em `7790b26b`
+
+Na execução headless a 60 FPS simulados, os IDs duplicados dividiram uma chave. A animação parou durante a pausa, mas outro golpe ficou disponível na retomada. A mira estava invertida e a base do golpe compensou a inversão. Em oito posições relativas, o alvo frontal recebeu 10 de dano e o traseiro recebeu zero. Após o fechamento da janela ocorreram quatro pares extras de ativação e desativação no ensaio manual a 60 Hz. Com dois contatos, padrões independentes causaram 20 de dano e o padrão compartilhado causou 10.
+
+Cada amostra de F08 produziu 120 composições para 120 solicitações. Valores locais de referência, sem limite de aprovação por tempo de CPU.
+
+| Configuração | Execuções por amostra | Média por composição (µs) | Medianas das três amostras (µs) | Tempo acumulado por amostra (ms) |
+|---|---:|---:|---|---|
+| Espada | 4 | 217,1 | 201,5 / 183 / 194 | 26,3 / 23,9 / 27,9 |
+| Espada com três upgrades | 4 | 256,9 | 213,5 / 215,5 / 241 | 29,5 / 28,8 / 34,2 |
+| Quatro ataques com três upgrades | 16 | 475,6 | 386,5 / 365 / 495,5 | 53,7 / 51,9 / 65,6 |
 
 ## Adicionar um teste
 
