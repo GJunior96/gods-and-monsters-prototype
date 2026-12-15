@@ -126,4 +126,4 @@ Runtime smoke test:
 * Avoid repeating information, reproducing code already available in the diff, or presenting unnecessarily full logs.
 * Group test results, detailing individually only failures or unexpected results.
 * Reserve extensive explanations for architectural decisions, complex problems, or explicit requests.
-* When running Godot tests, account for the previously identified Windows certificate access limitation inside the sandbox. Request authorization to run outside the sandbox when needed, avoiding repeated environmental diagnostics.
+* When running Godot tests, account for the known Windows certificate access limitation inside the sandbox. Use previously authorized execution permissions when available. Avoid repeated environmental diagnostics and redundant approval requests. Request authorization only when required by the active permission policy.
