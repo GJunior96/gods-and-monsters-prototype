@@ -2,18 +2,10 @@ extends "res://tests/support/test_case.gd"
 
 const SWORD := preload("res://data/equipment/weapons/sword_data.tres")
 const RecordingWeapon := preload("res://tests/support/recording_weapon.gd")
+const TracedSlash := preload("res://tests/support/traced_slash.gd")
 
 @onready var player: Player = $Player
 @onready var weapon: WeaponBase = player.equipment_manager.weapon_slot.equipments[0]
-
-
-class TracedSlash extends SlashAttack:
-	var transitions := []
-
-	func _set_hit_active(active: bool) -> void:
-		if active != _hit_active:
-			transitions.append([snappedf(_time, 0.0001), active])
-		super._set_hit_active(active)
 
 
 func _ready() -> void:
@@ -65,9 +57,10 @@ func observe_window(hz: int) -> void:
 	add_child(slash)
 	slash.setup(Vector2.RIGHT, data)
 	slash.set_process(false)
+	slash.set_physics_process(false)
 	# Passos manuais no método real, sem presumir que cada transição gera contato físico.
 	for i in 100:
-		slash._process(1.0 / hz)
+		slash._physics_process(1.0 / hz)
 		if slash.is_queued_for_deletion():
 			break
 	print("F10 hz=", hz, " end=", slash._time, " transitions=", slash.transitions)

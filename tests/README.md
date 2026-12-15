@@ -13,6 +13,7 @@ Na raiz do projeto:
 .\tests\run_tests.ps1 -Group combat
 .\tests\run_tests.ps1 -Test test_attack_identity
 .\tests\run_tests.ps1 -Test test_attack_hit_isolation
+.\tests\run_tests.ps1 -Test test_attack_hit_window
 .\tests\run_tests.ps1 -Group upgrades
 .\tests\run_tests.ps1 -Test test_upgrade_availability
 .\tests\run_tests.ps1 -Test test_damage
@@ -66,9 +67,24 @@ godot --headless --path . --max-fps 60 --quit-after 1000 res://tests/diagnostics
 - F06 usa o padrão gravador com IDs repetidos, um ID vazio e o controle independente `slow`. Cada passo desloca em 15 s os horários registrados. A suíte permanente `test_attack_identity` cobre colisões, upgrades, reordenação e armas com Resources compartilhados. A primeira entrada com ID válido prevalece, na ordem dos originais seguida dos adicionais. Os avisos intencionais do GlobalLogger identificam a arma, a origem e o índice a partir de zero. Um adicional rejeitado continua disponível para outras armas.
 - F07 aguarda pelo menos 600 ms reais com a árvore pausada e compara o tempo do golpe com a disponibilidade na retomada.
 - F09 registra a mira, o eixo da arma, a base do golpe e as direções centrais do arco e da colisão na primeira amostra ativa. Compara dano à frente e atrás nas quatro direções, na origem e com a transformação do Player em `main.tscn`. A inspeção visual em tela continua necessária.
-- F10 instrumenta o método real de ativação em passos manuais de 1/60 e 1/10 s. Alternâncias dentro do mesmo passo não demonstram contatos físicos adicionais.
+- F10 instrumenta a janela em passos físicos manuais de 1/60 e 1/10 s. A suíte permanente `test_attack_hit_window` também usa colisões reais, pausa nas três fases, remoções e configurações inválidas. Os avisos do GlobalLogger para esses dados inválidos são intencionais.
 - F11 compara duas cenas simultâneas contra o mesmo alvo. A suíte permanente `test_attack_hit_isolation` espera 20 de dano em dois golpes, inclusive com o mesmo padrão ou o mesmo `AttackData`. Também cobre múltiplas áreas do alvo, reentrada e remoções. Para testar contatos pendentes, complementa as colisões reais com emissões diretas do sinal durante a remoção.
 - F08 usa entrada contínua, uma arma por vez, 30 passos de aquecimento e 120 passos de física por amostra. Conta solicitações, cenas de ataque e chamadas à composição. Cronometra somente a chamada ao método original de composição. Repita três vezes sem FPS fixo, pois o cooldown atual usa tempo real.
+
+### Diagnóstico de colisões da F10
+
+Execute cada cenário em um processo novo. Após `--`, informe `cold` (sem preparação visual) ou `warm` (dois frames visuais prévios), a frequência da física em Hz e, opcionalmente, a duração em segundos para uma cópia do ataque. Os dois cenários aguardam dois passos físicos após criar o inimigo.
+
+```powershell
+godot --headless --path . --max-fps 60 res://tests/diagnostics/characterize_hit_window.tscn -- cold 60
+godot --headless --path . --fixed-fps 10 res://tests/diagnostics/characterize_hit_window.tscn -- warm 60
+godot --headless --path . --fixed-fps 60 res://tests/diagnostics/characterize_hit_window.tscn -- warm 30
+godot --headless --path . --fixed-fps 60 res://tests/diagnostics/characterize_hit_window.tscn -- warm 60 0.02
+```
+
+`TRACE` registra fase, frame visual, passo físico, delta, progresso em segundos e monitoramento antes de atualizar o golpe. `WINDOW` informa contatos por execução e dano somado. O alvo dentro do cone deve receber dois impactos de 10. O código de saída confirma a conclusão do cenário. Confira os contatos separadamente.
+
+No golpe de 20 ms a 60 Hz, a janela de 4 a 10 ms cabe inteira entre passos físicos. Somente nesse caso de travessia completa o ataque consulta a forma de colisão na pose central da janela, usando as posições atuais dos alvos. A abertura e o encerramento ocorrem no mesmo passo. A consulta não reconstrói trajetórias entre passos.
 
 ### Referência da Etapa 0 em `7790b26b`
 
