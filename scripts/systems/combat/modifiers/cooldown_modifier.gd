@@ -5,8 +5,12 @@ extends Modifier
 @export var type: ModifierType.Type = ModifierType.Type.MULTIPLICATIVE
 
 func apply(data: WeaponData) -> void:
-	match type:
-		ModifierType.Type.ADDITIVE:
-			data.cooldown += reduction
-		ModifierType.Type.MULTIPLICATIVE:
-			data.cooldown *= reduction
+	for i in data.attacks.size():
+		var attack := _attack_for_update(data, i)
+		if attack == null or attack.cooldown <= 0.0:
+			continue
+		match type:
+			ModifierType.Type.ADDITIVE:
+				attack.cooldown += reduction
+			ModifierType.Type.MULTIPLICATIVE:
+				attack.cooldown *= reduction

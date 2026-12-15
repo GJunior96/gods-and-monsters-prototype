@@ -6,5 +6,8 @@ extends Modifier
 
 
 func apply(data: WeaponData) -> void:
-	data.crit_chance += chance
-	data.crit_multiplier *= multiplier
+	for i in data.attacks.size():
+		var attack := _attack_for_update(data, i)
+		if attack != null and _deals_damage(attack.hit_policy):
+			attack.crit_chance += chance
+			attack.crit_multiplier *= multiplier
