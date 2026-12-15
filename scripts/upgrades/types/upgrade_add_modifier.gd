@@ -6,4 +6,4 @@ extends UpgradeData
 func apply(_player, manager) -> void:
 	var stacks = manager.get_stack(id)
 	for i in range(stacks):
-		manager.add_global_modifier(modifier)
+		manager.add_modifier(modifier)
