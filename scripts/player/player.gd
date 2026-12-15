@@ -108,23 +108,19 @@ func update_target():
 	current_target = TargetingUtils.get_nearest_enemy(global_position)
 
 	if current_target:
-		attack_direction = TargetingUtils.get_direction(current_target.global_position, global_position)
+		var direction := TargetingUtils.get_direction(global_position, current_target.global_position)
+		if not direction.is_zero_approx():
+			attack_direction = direction
 
 
 func _draw():
 	if not show_attack_debug or not OS.is_debug_build():
 		return
 
-	var rotated_points := []
-
-	var rot = attack_direction.angle()
-
-	for point in base_points:
-		rotated_points.append(point.rotated(rot))
-
-	draw_polygon(rotated_points, [Color("#ffd90080")])
-
-	draw_line(Vector2.ZERO, attack_direction * attack_range, Color.GREEN, 3) # direcao do ataque
+	var aim := Transform2D(attack_direction.angle(), global_position)
+	draw_set_transform_matrix(global_transform.affine_inverse() * aim)
+	draw_polygon(base_points, [Color("#ffd90080")])
+	draw_line(Vector2.ZERO, Vector2.RIGHT * attack_range, Color.GREEN, 3) # direcao do ataque
 	draw_circle(Vector2.ZERO, attack_range, Color(1, 0, 0, 0.2)) # range do ataque
 
 

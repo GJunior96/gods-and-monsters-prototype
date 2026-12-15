@@ -6,6 +6,8 @@ func execute(_equipment, player, attack: AttackData):
 	var attack_instance = attack.attack_scene.instantiate()
 	var forward = player.attack_direction.normalized()
 
+	# A pose do golpe é global, independente da transformação do cenário.
+	attack_instance.top_level = true
 	player.get_parent().add_child(attack_instance)
 	attack_instance.global_position = player.global_position
 	attack_instance.setup(forward, attack)

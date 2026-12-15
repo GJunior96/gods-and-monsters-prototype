@@ -17,8 +17,8 @@ func _ready() -> void:
 	for origin in [Vector2.ZERO, Vector2(240, 133)]:
 		player.global_position = origin
 		player.rotation = 0.0 if origin == Vector2.ZERO else PI
-		for direction in [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]:
-			await observe_direction(direction)
+		for i in 8:
+			await observe_direction(Vector2.RIGHT.rotated(i * TAU / 8))
 	for shared in [false, true]:
 		await observe_overlap(shared)
 	check(SWORD.attacks[0].attack_id == &"Slash" and SWORD.attacks.size() == 1, "source unchanged")

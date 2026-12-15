@@ -99,7 +99,7 @@ func setup(direction: Vector2, attack_data: AttackData) -> void:
 		set_physics_process(false)
 		queue_free()
 		return
-	base_rotation = direction.angle() + PI
+	base_rotation = direction.angle()
 
 	if data and data.hit_shape:
 		collision.polygon = data.hit_shape.generate()

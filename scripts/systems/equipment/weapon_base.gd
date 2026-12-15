@@ -30,15 +30,15 @@ func _physics_process(delta: float) -> void:
 
 func _process(_delta) -> void:
 	if player:
-		global_position = player.global_position
-		
-	if not data:
-		return
+		_update_pose()
 
-	if auto_aim:
-		var dir = player.attack_direction
-		if dir:
-			look_at(dir)
+
+func _update_pose() -> void:
+	global_position = player.global_position
+	if data and auto_aim:
+		var direction: Vector2 = player.attack_direction
+		if not direction.is_zero_approx():
+			look_at(global_position + direction)
 
 
 func try_attack() -> void:
@@ -67,6 +67,7 @@ func try_attack() -> void:
 		return
 
 	player.update_target()
+	_update_pose()
 
 	for attack: AttackData in ready_attacks:
 		_attack_last_times[attack.attack_id] = _clock_usec
