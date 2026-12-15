@@ -63,10 +63,6 @@ func try_attack() -> void:
 		if attack == null or attack.pattern == null:
 			continue
 
-		if attack.attack_id == &"":
-			push_warning("Ataque sem attack_id configurado.")
-			continue
-
 		var last_time: float = _attack_last_times.get(
 			attack.attack_id,
 			-INF

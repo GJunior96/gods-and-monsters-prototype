@@ -11,6 +11,7 @@ Na raiz do projeto:
 .\tests\run_tests.ps1
 .\tests\run_tests.ps1 -Group enemies
 .\tests\run_tests.ps1 -Group combat
+.\tests\run_tests.ps1 -Test test_attack_identity
 .\tests\run_tests.ps1 -Group upgrades
 .\tests\run_tests.ps1 -Test test_upgrade_availability
 .\tests\run_tests.ps1 -Test test_damage
@@ -61,7 +62,7 @@ godot --headless --path . --max-fps 60 --quit-after 1600 res://tests/diagnostics
 godot --headless --path . --max-fps 60 --quit-after 1000 res://tests/diagnostics/benchmark_weapon_composition.tscn
 ```
 
-- F06 usa o padrão gravador com IDs repetidos e um ID vazio, que provoca um aviso intencional. Cada passo desloca em 15 s os horários registrados.
+- F06 usa o padrão gravador com IDs repetidos, um ID vazio e o controle independente `slow`. Cada passo desloca em 15 s os horários registrados. A suíte permanente `test_attack_identity` cobre colisões, upgrades, reordenação e armas com Resources compartilhados. A primeira entrada com ID válido prevalece, na ordem dos originais seguida dos adicionais. Os avisos intencionais do GlobalLogger identificam a arma, a origem e o índice a partir de zero. Um adicional rejeitado continua disponível para outras armas.
 - F07 aguarda pelo menos 600 ms reais com a árvore pausada e compara o tempo do golpe com a disponibilidade na retomada.
 - F09 registra a mira, o eixo da arma, a base do golpe e as direções centrais do arco e da colisão na primeira amostra ativa. Compara dano à frente e atrás nas quatro direções, na origem e com a transformação do Player em `main.tscn`. A inspeção visual em tela continua necessária.
 - F10 instrumenta o método real de ativação em passos manuais de 1/60 e 1/10 s. Alternâncias dentro do mesmo passo não demonstram contatos físicos adicionais.

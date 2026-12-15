@@ -35,7 +35,8 @@ func _ready() -> void:
 
 func observe_ids() -> void:
 	var base := WeaponData.new()
-	for id in [&"same", &"same", &""]:
+	base.id = "diagnostic_F06"
+	for id in [&"same", &"same", &"slow", &""]:
 		var attack := AttackData.new()
 		attack.attack_id = id
 		attack.pattern = RecordingWeapon.Pattern.new()
@@ -46,8 +47,7 @@ func observe_ids() -> void:
 	probe.setup(player, base)
 	probe.try_attack()
 	print("F06 first=", probe.executed, " history_keys=", probe._attack_last_times.keys())
-	base.attacks.pop_back() # Isola a colisão de IDs após observar o ID vazio.
-	# Dois intervalos de 15 s. Um ataque independente de 30 s já estaria pronto.
+	# O controle "slow" deve ficar disponível após dois intervalos de 15 s.
 	for i in 2:
 		probe.executed.clear()
 		for id in probe._attack_last_times:
