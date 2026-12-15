@@ -2,6 +2,7 @@ extends Node
 
 var time_survived := 0.0
 var is_game_over := false
+var _restarting := false
 
 signal request_game_over_screen(time)
 
@@ -58,6 +59,26 @@ func resume_game():
 	get_tree().paused = false
 
 
-func _on_restart_game():
-	resume_game()
-	get_tree().reload_current_scene()
+func _reset_session() -> void:
+	is_game_over = false
+	time_survived = 0.0
+
+
+func _on_restart_game() -> void:
+	if _restarting or not is_game_over:
+		return
+
+	_restarting = true
+	var tree := get_tree()
+	var error := tree.reload_current_scene()
+	if error != OK:
+		_restarting = false
+		push_error("Failed to restart game: %s" % error_string(error))
+		return
+
+	# The new scene must see the initial difficulty before its first spawn.
+	_reset_session()
+	await tree.scene_changed
+	_restarting = false
+	if not is_game_over:
+		resume_game()
