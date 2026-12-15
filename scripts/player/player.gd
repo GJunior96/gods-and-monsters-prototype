@@ -16,6 +16,7 @@ var max_life := base_max_life
 var life := max_life
 var damage_cooldown := 0.5
 var can_take_damage := true
+var _damage_timer: Timer
 var level: int = 1
 var xp: int = 0
 var xp_to_next_level: int = 20
@@ -43,6 +44,13 @@ signal on_damage_taken
 
  
 func _ready():
+	_damage_timer = Timer.new()
+	_damage_timer.name = "DamageTimer"
+	_damage_timer.one_shot = true
+	_damage_timer.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_damage_timer.timeout.connect(_on_damage_timer_timeout)
+	add_child(_damage_timer)
+
 	equipment_manager.setup(self)
 	upgrade_manager.setup(self)
 	var equipment_data = ItemDatabase.get_item(starting_equipment_id)
@@ -124,8 +132,12 @@ func take_damage(amount: int):
 	if life <= 0:
 		game_over.emit()
 		queue_free()
+		return
 
-	await get_tree().create_timer(damage_cooldown).timeout
+	_damage_timer.start(damage_cooldown)
+
+
+func _on_damage_timer_timeout() -> void:
 	can_take_damage = true
 
 
