@@ -1,4 +1,4 @@
-extends "res://tests/support/test_case.gd"
+extends "res://tests/support/combat_case.gd"
 
 const SWORD := preload("res://data/equipment/weapons/sword_data.tres")
 
@@ -27,25 +27,18 @@ func _ready() -> void:
 	finish()
 
 
-func target(offset: Vector2) -> Enemy:
-	var enemy: Enemy = preload("res://scenes/enemies/enemy.tscn").instantiate()
-	add_child(enemy)
-	enemy.global_position = player.global_position + offset
-	return enemy
-
-
 func fire() -> SlashAttack:
 	weapon._attack_last_times.clear()
 	weapon.try_attack()
-	return get_child(-1) as SlashAttack
+	return last_slash
 
 
 func directions(radius: float) -> void:
 	for i in 8:
 		var direction := Vector2.RIGHT.rotated(i * TAU / 8)
 		var label := "%s at %s " % [direction, player.global_position]
-		var front := target(direction * 35)
-		var back := target(-direction * 42)
+		var front := place_enemy(player.global_position + direction * 35)
+		var back := place_enemy(player.global_position - direction * 42)
 		await physics_frames(2)
 		var slash := fire()
 		check(player.attack_direction.distance_to(direction) < 0.0001, label + "aim")
@@ -71,7 +64,7 @@ func directions(radius: float) -> void:
 
 
 func retarget() -> void:
-	var enemy := target(Vector2.UP * 35)
+	var enemy := place_enemy(player.global_position + Vector2.UP * 35)
 	var first := fire()
 	enemy.global_position = player.global_position + Vector2.DOWN * 35
 	var second := fire()

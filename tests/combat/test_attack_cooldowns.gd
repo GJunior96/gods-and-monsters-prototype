@@ -1,4 +1,4 @@
-extends "res://tests/support/test_case.gd"
+extends "res://tests/support/combat_case.gd"
 
 const RecordingWeapon := preload("res://tests/support/recording_weapon.gd")
 
@@ -9,6 +9,7 @@ var shots: Array[int] = []
 
 
 func _ready() -> void:
+	var original_hz := Engine.physics_ticks_per_second
 	if scenario.is_valid_int():
 		Engine.physics_ticks_per_second = scenario.to_int()
 	test_exact_intervals()
@@ -20,6 +21,7 @@ func _ready() -> void:
 	player.upgrade_manager.upgrades.clear()
 	player.upgrade_manager.rebuild()
 	await test_continuous_input(500_000)
+	Engine.physics_ticks_per_second = original_hz
 	finish()
 
 
@@ -91,7 +93,7 @@ func test_pause_and_upgrade() -> void:
 	tree.paused = false
 	weapon.try_attack()
 	check(shots.size() == 1, "first real slash")
-	var slash := get_child(-1) as SlashAttack
+	var slash := last_slash
 	var fired := weapon._clock_usec
 	for i in 2:
 		var progress := slash._time

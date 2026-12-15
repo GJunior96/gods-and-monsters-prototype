@@ -1,4 +1,4 @@
-extends "res://tests/support/test_case.gd"
+extends "res://tests/support/combat_case.gd"
 
 const SWORD := preload("res://data/equipment/weapons/sword_data.tres")
 const RecordingWeapon := preload("res://tests/support/recording_weapon.gd")
@@ -66,7 +66,7 @@ func observe_window(hz: int) -> void:
 
 func observe_pause() -> void:
 	weapon.try_attack()
-	var slash := get_child(-1) as SlashAttack
+	var slash := last_slash
 	var fired := Time.get_ticks_msec()
 	await frames(2)
 	var before := slash._time
@@ -81,24 +81,17 @@ func observe_pause() -> void:
 	get_tree().paused = false
 	weapon.try_attack()
 	print("F07 before_pause_ms=", start - fired, " paused_ms=", Time.get_ticks_msec() - start, " elapsed_before_after=", [before, frozen],
-		" clock_advance_us=", weapon._clock_usec - weapon_before, " immediate_new_slash=", get_child(-1) != slash)
+		" clock_advance_us=", weapon._clock_usec - weapon_before, " immediate_new_slash=", last_slash != slash)
 	await frames(16)
 
 
-func target_at(offset: Vector2) -> Enemy:
-	var enemy: Enemy = preload("res://scenes/enemies/enemy.tscn").instantiate()
-	add_child(enemy)
-	enemy.global_position = player.global_position + offset
-	return enemy
-
-
 func observe_direction(direction: Vector2) -> void:
-	var front := target_at(direction * 35)
-	var back := target_at(-direction * 42)
+	var front := place_enemy(player.global_position + direction * 35)
+	var back := place_enemy(player.global_position - direction * 42)
 	await physics_frames(2)
 	weapon._attack_last_times.clear()
 	weapon.try_attack()
-	var slash := get_child(-1) as SlashAttack
+	var slash := last_slash
 	var elapsed := []
 	var start_frame := Engine.get_physics_frames()
 	var started := Time.get_ticks_msec()
@@ -126,16 +119,16 @@ func observe_direction(direction: Vector2) -> void:
 
 
 func observe_overlap(shared: bool) -> void:
-	var enemy := target_at(Vector2.RIGHT * 35)
+	var enemy := place_enemy(player.global_position + Vector2.RIGHT * 35)
 	await physics_frames(2)
 	player.update_target()
 	var first: AttackData = SWORD.attacks[0].duplicate(true)
 	var second: AttackData = first.duplicate(true)
 	second.pattern = first.pattern if shared else MeleeAttack.new()
 	first.pattern.execute(weapon, player, first)
-	var a := get_child(-1) as SlashAttack
+	var a := last_slash
 	second.pattern.execute(weapon, player, second)
-	var b := get_child(-1) as SlashAttack
+	var b := last_slash
 	var contacts := [0, 0]
 	a.hit_detected.connect(func(_targets): contacts[0] += 1)
 	b.hit_detected.connect(func(_targets): contacts[1] += 1)

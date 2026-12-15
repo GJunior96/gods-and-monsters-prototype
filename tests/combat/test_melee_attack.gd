@@ -1,14 +1,6 @@
-extends "res://tests/support/test_case.gd"
+extends "res://tests/support/combat_case.gd"
 
-const ENEMY := preload("res://scenes/enemies/enemy.tscn")
 const SWORD := preload("res://data/equipment/weapons/sword_data.tres")
-
-
-func place_enemy(at: Vector2) -> Enemy:
-	var enemy: Enemy = ENEMY.instantiate()
-	enemy.position = at
-	add_child(enemy)
-	return enemy
 
 
 func _ready() -> void:
@@ -24,7 +16,7 @@ func _ready() -> void:
 	Input.action_press("attack")
 	await physics_frames(1)
 	Input.action_release("attack")
-	var slash := get_child(-1) as SlashAttack
+	var slash := last_slash
 	check(slash != null and slash.data.attack_id == &"Slash", "manual attack creates Slash")
 	await frames(15)
 	check(not is_instance_valid(slash), "slash expired")

@@ -1,4 +1,4 @@
-extends "res://tests/support/test_case.gd"
+extends "res://tests/support/combat_case.gd"
 
 const SWORD := preload("res://data/equipment/weapons/sword_data.tres")
 const FRONT := Vector2(35, 0)
@@ -28,21 +28,14 @@ func _ready() -> void:
 	finish()
 
 
-func target() -> Enemy:
-	var enemy: Enemy = preload("res://scenes/enemies/enemy.tscn").instantiate()
-	enemy.position = FRONT
-	add_child(enemy)
-	return enemy
-
-
 func strike(data: AttackData) -> SlashAttack:
 	player.update_target()
 	data.pattern.execute(weapon, player, data)
-	return get_child(-1) as SlashAttack
+	return last_slash
 
 
 func overlap(first: AttackData, second: AttackData, label: String) -> void:
-	var enemy := target()
+	var enemy := place_enemy(FRONT)
 	await physics_frames(2)
 	var a := strike(first)
 	var b := strike(second)
@@ -67,7 +60,7 @@ func long_attack() -> AttackData:
 
 
 func reentry() -> void:
-	var enemy := target()
+	var enemy := place_enemy(FRONT)
 	enemy.add_child(enemy.get_node("Hitbox").duplicate())
 	await physics_frames(2)
 	var data := long_attack()
@@ -91,7 +84,7 @@ func reentry() -> void:
 
 
 func remove_target() -> void:
-	var enemy := target()
+	var enemy := place_enemy(FRONT)
 	await physics_frames(2)
 	var slash := strike(long_attack())
 	await physics_frames(5)
@@ -99,11 +92,11 @@ func remove_target() -> void:
 	enemy.queue_free()
 	await frames(2)
 	slash.hit_detected.emit([enemy]) # Referência já liberada em um lote atrasado.
-	var replacement := target()
+	var replacement := place_enemy(FRONT)
 	await physics_frames(5)
 	check(not is_instance_valid(enemy) and replacement.life == 30, "new target hit after removal")
 	# Simula um contato já enfileirado ao remover o alvo.
-	var pending := target()
+	var pending := place_enemy(FRONT)
 	pending.queue_free()
 	slash.hit_detected.emit([pending])
 	check(pending.life == 40, "ignore target queued for deletion")
@@ -113,7 +106,7 @@ func remove_target() -> void:
 
 
 func remove_source(free_source: bool) -> void:
-	var enemy := target()
+	var enemy := place_enemy(FRONT)
 	await physics_frames(2)
 	var slash := strike(SWORD.attacks[0])
 	if free_source:

@@ -1,4 +1,4 @@
-extends "res://tests/support/test_case.gd"
+extends "res://tests/support/combat_case.gd"
 
 const SWORD := preload("res://data/equipment/weapons/sword_data.tres")
 
@@ -33,16 +33,14 @@ func _ready() -> void:
 
 func test_active_slash(weapon: WeaponBase) -> void:
 	var initial := weapon.get_runtime_data()
-	var enemy: Enemy = preload("res://scenes/enemies/enemy.tscn").instantiate()
-	enemy.position = Vector2.RIGHT * 35
-	add_child(enemy)
+	var enemy := place_enemy(Vector2.RIGHT * 35)
 	await frames(3)
 	check(player._debug_points == initial.attacks[0].hit_shape.generate(), "initial debug geometry")
 	for i in 120:
 		weapon.try_attack()
-	var slash := get_child(-1) as SlashAttack
+	var slash := last_slash
 	var fired := weapon._attack_last_times[&"Slash"]
-	check(equipment.count == 1 and slash.data == initial.attacks[0], "cached attempts")
+	check(equipment.count == 1 and slash_count == 1 and slash.data == initial.attacks[0], "cached attempts")
 	for id in ["damage_upgrade", "speed_upgrade", "area_upgrade"]:
 		upgrades.apply_upgrade(UpgradeDatabase.get_by_id(id))
 	check(equipment.count == 1 and upgrades.weapon_revision == 3, "one revision per upgrade")
@@ -54,7 +52,7 @@ func test_active_slash(weapon: WeaponBase) -> void:
 	check(player._debug_points == attack.hit_shape.generate() and player._debug_range == upgraded.attack_range,
 		"debug uses effective shape and weapon range")
 	weapon.try_attack()
-	check(weapon._attack_last_times[&"Slash"] == fired and get_child(-1) == slash, "cooldown retained")
+	check(weapon._attack_last_times[&"Slash"] == fired and last_slash == slash, "cooldown retained")
 	check(slash.data.damage == 10 and slash.data.shape.radius == 50, "active strike retains old values")
 	await frames(15)
 	check(enemy.life == 30, "impact uses original damage")

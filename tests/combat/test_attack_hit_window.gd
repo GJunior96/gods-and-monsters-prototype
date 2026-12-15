@@ -1,4 +1,4 @@
-extends "res://tests/support/test_case.gd"
+extends "res://tests/support/combat_case.gd"
 
 const SWORD := preload("res://data/equipment/weapons/sword_data.tres")
 const TracedSlash := preload("res://tests/support/traced_slash.gd")
@@ -19,12 +19,8 @@ func test_first_strikes() -> void:
 	var player: Player = $Player
 	var weapon: WeaponBase = player.equipment_manager.weapon_slot.equipments[0]
 	for duration in [0.12, 0.06, 0.02]:
-		var enemy: Enemy = preload("res://scenes/enemies/enemy.tscn").instantiate()
-		enemy.position = Vector2.RIGHT * 35
-		add_child(enemy)
-		var behind: Enemy = preload("res://scenes/enemies/enemy.tscn").instantiate()
-		behind.position = Vector2.LEFT * 40
-		add_child(behind)
+		var enemy := place_enemy(Vector2.RIGHT * 35)
+		var behind := place_enemy(Vector2.LEFT * 40)
 		await physics_frames(2)
 		player.update_target()
 		var attack: AttackData = SWORD.attacks[0].duplicate(true)
@@ -103,7 +99,7 @@ func strike() -> SlashAttack:
 	var player: Player = $Player
 	player.update_target()
 	data.pattern.execute(player.equipment_manager.weapon_slot.equipments[0], player, data)
-	return get_child(-1) as SlashAttack
+	return last_slash
 
 
 func pause_at(slash: SlashAttack, active: bool) -> void:
@@ -117,9 +113,7 @@ func pause_at(slash: SlashAttack, active: bool) -> void:
 
 
 func test_contacts_and_pause() -> void:
-	var enemy: Enemy = preload("res://scenes/enemies/enemy.tscn").instantiate()
-	enemy.position = Vector2.RIGHT * 35
-	add_child(enemy)
+	var enemy := place_enemy(Vector2.RIGHT * 35)
 	await physics_frames(2)
 	var slash := strike()
 	await physics_frames(3)
@@ -130,9 +124,7 @@ func test_contacts_and_pause() -> void:
 	check(enemy.life == 30, "one impact on already overlapping target")
 	await physics_frames(8)
 	await pause_at(slash, false)
-	var late: Enemy = preload("res://scenes/enemies/enemy.tscn").instantiate()
-	late.position = enemy.position
-	add_child(late)
+	var late := place_enemy(enemy.global_position)
 	await physics_frames(16)
 	check(late.life == 40 and enemy.life == 30, "no late or repeated impact")
 	check(not is_instance_valid(slash), "expires after resume")

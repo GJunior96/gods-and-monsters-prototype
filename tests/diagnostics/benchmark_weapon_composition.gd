@@ -1,10 +1,9 @@
-extends "res://tests/support/test_case.gd"
+extends "res://tests/support/combat_case.gd"
 
 const SWORD := preload("res://data/equipment/weapons/sword_data.tres")
 const SAMPLE_TICKS := 120
 
 var attempts := 0
-var executions := 0
 
 
 class TimedEquipment extends EquipmentManager:
@@ -22,10 +21,7 @@ func _ready() -> void:
 	player.get_node("EquipmentManager").set_script(TimedEquipment)
 	add_child(player)
 	var manager: TimedEquipment = player.equipment_manager
-	EventBus.attack_requested.connect(func(): attempts += 1)
-	child_entered_tree.connect(func(child):
-		if child is SlashAttack:
-			executions += 1)
+	EventBus.attack_requested.connect(_record_attempt)
 	await sample(manager, "sword")
 	for id in ["damage_upgrade", "speed_upgrade", "area_upgrade"]:
 		player.upgrade_manager.apply_upgrade(UpgradeDatabase.get_by_id(id))
@@ -37,7 +33,12 @@ func _ready() -> void:
 		multi.attacks.append(extra)
 	player.equip(multi)
 	await sample(manager, "four_upgraded")
+	EventBus.attack_requested.disconnect(_record_attempt)
 	finish()
+
+
+func _record_attempt() -> void:
+	attempts += 1
 
 
 func sample(manager: TimedEquipment, label: String) -> void:
@@ -47,7 +48,7 @@ func sample(manager: TimedEquipment, label: String) -> void:
 	check(manager.samples.size() == 1, "one composition during warmup " + label)
 	manager.samples.clear()
 	attempts = 0
-	executions = 0
+	var initial_count := slash_count
 	var start := Time.get_ticks_usec()
 	await physics_frames(SAMPLE_TICKS)
 	var wall := Time.get_ticks_usec() - start
@@ -61,7 +62,7 @@ func sample(manager: TimedEquipment, label: String) -> void:
 	var median := 0.0
 	if count > 0:
 		median = (times[(count - 1) >> 1] + times[count >> 1]) / 2.0
-	print("F08 ", label, " wall_us=", wall, " attempts=", attempts, " executions=", executions,
+	print("F08 ", label, " wall_us=", wall, " attempts=", attempts, " executions=", slash_count - initial_count,
 		" compositions=", count, " sum_us=", total, " mean_us=", float(total) / count if count else null,
 		" median_us=", median if count else null)
 	check(attempts == SAMPLE_TICKS, "continuous input " + label)

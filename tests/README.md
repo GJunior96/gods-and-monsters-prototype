@@ -31,11 +31,28 @@ Consulte `$LASTEXITCODE`: zero indica sucesso. A execução falha em caso de err
 
 ## Cobertura
 
-- `combat` cobre o disparo manual da espada equipada, impactos em inimigos reais, knockback, eliminação, alcance e duas execuções melee simultâneas. Para testar intervalos longos sem esperar, `recording_weapon.gd` avança o relógio da arma pelo método de física e preserva os horários registrados.
-
 - `player` cobre dano, invulnerabilidade, pausa, remoção e encerramento com timer ativo.
 - `enemies` cobre spawn, contato individual e com 200 inimigos, estados, registro, seleção de alvos e 180 segundos de progressão. A subclasse de teste conta chamadas a `take_damage()`, sem medir consultas internas à física.
 - `session` cobre cenas isoladas, conexões, troca de cena, três reinícios consecutivos e falha de recarga. Verifica a limpeza de upgrades e modificadores sem depender da aplicação dos efeitos da F01.
+
+### Combate
+
+Na consolidação da branch, as oito suítes de combate somam 434 das 1.225 verificações permanentes a 60 FPS simulados.
+
+| Suíte | Verificações | Responsabilidade |
+|---|---:|---|
+| `test_melee_attack` | 8 | Entrada manual, dano, knockback, eliminação e alcance da espada |
+| `test_attack_execution` | 8 | Execuções simultâneas, expiração e recargas independentes |
+| `test_attack_identity` | 20 | F06 — IDs originais e adicionais, duplicatas e reordenação |
+| `test_attack_hit_isolation` | 24 | F11 — histórico por execução, reentrada e remoções |
+| `test_attack_hit_window` | 41 | F10 — limites, passos longos, colisões, pausa e duração |
+| `test_attack_cooldowns` | 40 | F07 — relógio de gameplay, pausas, upgrade e cadência |
+| `test_attack_direction` | 270 | F09 — orientação, transformações e alinhamento da geometria |
+| `test_weapon_cache` | 23 | F08 — invalidação, isolamento, depuração e golpes ativos |
+
+Em `tests/support/`, `combat_case.gd` posiciona inimigos em coordenadas globais e observa a entrada de filhos diretos do tipo `SlashAttack`. Capture `last_slash` logo após o disparo. Para contar novas execuções, compare `slash_count` antes e depois. A referência pode ficar inválida após a expiração. `traced_slash.gd` registra transições da janela e `recording_weapon.gd` permite avançar o relógio da arma pelo método de física.
+
+Use `physics_frames()` para passos de simulação e `frames()` para apresentação e liberação diferida. Preserve o disparo sem aquecimento visual na F10. Em repetições, confira os marcadores antes de iniciar a próxima rodada, pois o executor substitui os logs.
 
 ### Upgrades
 
@@ -79,7 +96,10 @@ godot --headless --path . --max-fps 60 --quit-after 1000 res://tests/diagnostics
 `test_weapon_cache` conta composições na arma equipada, incluindo consultas da depuração, upgrades durante um golpe e troca de equipamento. Use `WeaponBase.get_runtime_data()` para consultar a composição atual como somente leitura. O primeiro acesso após invalidação recompõe os dados.
 
 - Para testar alterações locais em uma cópia de `WeaponData`, chame `emit_changed()` nessa cópia após editar arrays ou Resources internos. O Godot não propaga automaticamente essas alterações. Todas as armas que usam essa configuração recebem a notificação.
-- Para alterações globais, use `add_modifier()`, `add_extra_attack()` ou `rebuild()` do UpgradeManager. Os Resources registrados são tratados como imutáveis. A revisão considera identidade, ordem e repetições nas listas. Evite editar as listas diretamente.
+- Para alterações globais, use `add_modifier()`, `add_extra_attack()` ou `rebuild()` do UpgradeManager. Os Resources registrados são tratados como imutáveis. A revisão considera identidade, ordem e repetições nas listas. Editar listas diretamente ou mutar um Resource já registrado pode deixar dados obsoletos. Um `rebuild()` com as mesmas referências na mesma ordem mantém a revisão.
+- A depuração pode fazer a primeira consulta. O disparo reutiliza a composição. A troca de arma cria outro cache. Durante uma reconstrução, o histórico por ID permanece na arma e os golpes ativos mantêm seus atributos anteriores.
+
+Para reproduzir o benchmark, execute o comando de F08 acima três vezes em processos novos, na mesma máquina e com o mesmo executável, física a 60 Hz e `--max-fps 60`. Aguarde o término de cada processo e evite outras baterias simultâneas. Confira o código de saída zero e `TEST_DONE 9`. Registre `warmup_compositions_us` separadamente de `sum_us`. As linhas `sword`, `upgraded` e `four_upgraded` devem mostrar 120 solicitações e respectivamente 4, 4 e 16 execuções. O campo `wall_us` inclui a espera entre frames. A tabela da Etapa 0 é histórica.
 
 ### Cadência da arma
 

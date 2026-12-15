@@ -1,4 +1,4 @@
-extends "res://tests/support/test_case.gd"
+extends "res://tests/support/combat_case.gd"
 
 const SWORD := preload("res://data/equipment/weapons/sword_data.tres")
 
@@ -22,9 +22,7 @@ func _ready() -> void:
 	var weapon := preload("res://tests/support/recording_weapon.gd").new()
 	add_child(weapon)
 	weapon.setup($Player, data)
-	var enemy: Enemy = preload("res://scenes/enemies/enemy.tscn").instantiate()
-	enemy.position = Vector2.RIGHT * 35
-	add_child(enemy)
+	var enemy := place_enemy(Vector2.RIGHT * 35)
 	await physics_frames(2)
 	weapon.try_attack()
 	check(active_ids() == [&"Slash", &"heavy"], "simultaneous melee instances")
