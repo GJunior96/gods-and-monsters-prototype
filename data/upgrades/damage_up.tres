@@ -6,6 +6,8 @@
 
 [sub_resource type="Resource" id="Resource_0he5s"]
 script = ExtResource("1_8t7fn")
+bonus_damage = 2
+type = 0
 metadata/_custom_type_script = "uid://bg3kgbmttywrr"
 
 [resource]
@@ -13,4 +15,5 @@ script = ExtResource("1_b7b65")
 modifier = SubResource("Resource_0he5s")
 id = "damage_upgrade"
 name = "Damage Upgrade"
+description = "Increases attack damage by 2."
 metadata/_custom_type_script = "uid://d3vvhfk3x2h8n"

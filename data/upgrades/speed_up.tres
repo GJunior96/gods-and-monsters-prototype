@@ -1,10 +1,18 @@
-[gd_resource type="Resource" script_class="UpgradeAddModifier" load_steps=3 format=3 uid="uid://btiu76wyb0vvu"]
+[gd_resource type="Resource" script_class="UpgradeAddModifier" load_steps=4 format=3 uid="uid://btiu76wyb0vvu"]
 
-[ext_resource type="Script" uid="uid://cak03ua1wmrtk" path="res://scripts/systems/combat/modifiers/modifier.gd" id="1_g10d7"]
+[ext_resource type="Script" uid="uid://bfpi1elklw0b4" path="res://scripts/systems/combat/modifiers/cooldown_modifier.gd" id="1_g10d7"]
 [ext_resource type="Script" uid="uid://d3vvhfk3x2h8n" path="res://scripts/upgrades/types/upgrade_add_modifier.gd" id="1_ssr7a"]
+
+[sub_resource type="Resource" id="Resource_haste"]
+script = ExtResource("1_g10d7")
+reduction = 0.9
+type = 1
+metadata/_custom_type_script = "uid://bfpi1elklw0b4"
 
 [resource]
 script = ExtResource("1_ssr7a")
+modifier = SubResource("Resource_haste")
 id = "speed_upgrade"
-name = "Speed Upgrade"
+name = "Attack Speed Upgrade"
+description = "Reduces attack cooldown by 10%."
 metadata/_custom_type_script = "uid://d3vvhfk3x2h8n"

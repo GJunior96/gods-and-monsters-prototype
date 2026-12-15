@@ -6,6 +6,8 @@
 
 [sub_resource type="Resource" id="Resource_iow74"]
 script = ExtResource("1_jkxta")
+bonus_radius = 5.0
+type = 0
 metadata/_custom_type_script = "uid://dpojxly5mhlk7"
 
 [resource]
@@ -13,4 +15,5 @@ script = ExtResource("1_bunus")
 modifier = SubResource("Resource_iow74")
 id = "area_upgrade"
 name = "Area Upgrade"
+description = "Increases attack radius by 5 units."
 metadata/_custom_type_script = "uid://d3vvhfk3x2h8n"
