@@ -2,7 +2,6 @@ extends "res://tests/support/test_case.gd"
 
 # Isola o contrato de registro dos modificadores concretos e dos recursos do catálogo.
 class TestBonus extends Modifier:
-	var type := ModifierType.Type.ADDITIVE
 	var bonus := 0.0
 
 	func apply(data: WeaponData) -> void:

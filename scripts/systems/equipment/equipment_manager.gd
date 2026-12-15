@@ -45,7 +45,8 @@ func get_final_weapon_data(base_data: WeaponData) -> WeaponData:
 	var global_multiplicative := []
 
 	for mod in base_data.modifiers:
-		_sort_modifiers(mod, local_additive, local_multiplicative)
+		if mod != null:
+			_sort_modifiers(mod, local_additive, local_multiplicative)
 
 	for mod in player.upgrade_manager.get_modifiers():
 		_sort_modifiers(mod, global_additive, global_multiplicative)
@@ -74,7 +75,7 @@ func get_final_weapon_data(base_data: WeaponData) -> WeaponData:
 	return final
 
 
-func _sort_modifiers(mod, additive_mods, multiplicative_mods) -> void:
+func _sort_modifiers(mod: Modifier, additive_mods: Array, multiplicative_mods: Array) -> void:
 	if mod.type == ModifierType.Type.ADDITIVE:
 		additive_mods.append(mod)
 	elif mod.type == ModifierType.Type.MULTIPLICATIVE:

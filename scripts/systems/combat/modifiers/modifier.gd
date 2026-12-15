@@ -1,6 +1,13 @@
 class_name Modifier
 extends Resource
 
+@export var type: ModifierType.Type = _default_type()
+
+
+func _default_type() -> ModifierType.Type:
+	return ModifierType.Type.ADDITIVE
+
+
 func apply(_attack_data: WeaponData) -> void:
 	pass
 

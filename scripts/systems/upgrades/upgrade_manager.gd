@@ -45,6 +45,9 @@ func get_stack(id: String) -> int:
 
 
 func add_modifier(modifier: Modifier) -> void:
+	if modifier == null:
+		GlobalLogger.log("UpgradeManager: ignorando modificador nulo.", GlobalLogger.LogLevel.WARN)
+		return
 	global_modifiers.append(modifier)
 
 

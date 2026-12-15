@@ -2,7 +2,6 @@ class_name DamageModifier
 extends Modifier
 
 @export var bonus_damage: int
-@export var type: ModifierType.Type = ModifierType.Type.ADDITIVE
 
 func apply(data: WeaponData) -> void:
 	for i in data.attacks.size():

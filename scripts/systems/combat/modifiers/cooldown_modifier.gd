@@ -2,7 +2,11 @@ class_name CooldownModifier
 extends Modifier
 
 @export var reduction: float = 0.9
-@export var type: ModifierType.Type = ModifierType.Type.MULTIPLICATIVE
+
+
+func _default_type() -> ModifierType.Type:
+	return ModifierType.Type.MULTIPLICATIVE
+
 
 func apply(data: WeaponData) -> void:
 	for i in data.attacks.size():
