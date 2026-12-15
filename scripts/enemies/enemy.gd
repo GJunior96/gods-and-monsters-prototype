@@ -29,9 +29,12 @@ var stun_timer := 0.15
 # ---------------------------------------
 
 
-func _ready():
-	EnemyManager.register_enemy(self)
+func _enter_tree() -> void:
+	if not dead and not is_queued_for_deletion():
+		EnemyManager.register_enemy(self)
 
+
+func _ready():
 	if life == 0:
 		setup(1.0)
 	
@@ -113,4 +116,5 @@ func change_state(new_state: EnemyState):
 
 
 func _exit_tree():
+	EnemyManager.unregister_enemy(self)
 	GlobalLogger.log("Enemy realmente removido: " + name)
