@@ -1,23 +1,35 @@
 class_name MeleeAttack
 extends AttackPattern
 
-var _already_hit = {}
 
 func execute(_equipment, player, attack: AttackData):
-	_already_hit.clear()
-
 	var attack_instance = attack.attack_scene.instantiate()
 	var forward = player.attack_direction.normalized()
 
 	player.get_parent().add_child(attack_instance)
-
-
 	attack_instance.global_position = player.global_position
 	attack_instance.setup(forward, attack)
-	attack_instance.hit_detected.connect(_on_hit_detected.bind(attack, player))
 
-func _apply_damage(targets, attack: AttackData, player):
+	# A conexão mantém o histórico apenas durante a vida desta execução.
+	var hit_ids: Dictionary[int, bool] = {}
+	attack_instance.hit_detected.connect(_on_hit_detected.bind(attack, weakref(player), hit_ids))
+
+
+func _on_hit_detected(targets: Array, attack: AttackData, source: WeakRef,
+		hit_ids: Dictionary[int, bool]) -> void:
 	for enemy in targets:
+		var player := source.get_ref() as Node2D
+		if player == null or not player.is_inside_tree() or player.is_queued_for_deletion():
+			return
+		if not is_instance_valid(enemy) or not enemy.is_inside_tree() or enemy.is_queued_for_deletion():
+			continue
+		if enemy is Enemy and enemy.dead:
+			continue
+
+		var id: int = enemy.get_instance_id()
+		if hit_ids.has(id):
+			continue
+		hit_ids[id] = true
 
 		var dir = (enemy.global_position - player.global_position).normalized()
 		var context = {
@@ -28,16 +40,3 @@ func _apply_damage(targets, attack: AttackData, player):
 		}
 
 		attack.hit_policy.apply(enemy, context)
-
-
-func _on_hit_detected(targets: Array, attack: AttackData, player) -> void:
-	var valid_targets = []
-	for target in targets:
-		if _already_hit.has(target):
-			continue
-		
-		_already_hit[target] = true
-		valid_targets.append(target)
-
-	if valid_targets.size() > 0:
-		_apply_damage(valid_targets, attack, player)
