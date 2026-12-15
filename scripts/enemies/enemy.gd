@@ -114,11 +114,3 @@ func change_state(new_state: EnemyState):
 
 func _exit_tree():
 	GlobalLogger.log("Enemy realmente removido: " + name)
-
-
-func _on_hitbox_area_entered(area):
-	if not area.is_in_group("player_hurtbox"):
-		return
-
-	if area.is_in_group("player_hurtbox"):
-		area.get_parent().take_damage(damage)

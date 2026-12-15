@@ -3,6 +3,7 @@ extends CharacterBody2D
 
 @onready var equipment_manager = $EquipmentManager
 @onready var upgrade_manager = $UpgradeManager
+@onready var _hurt_box: Area2D = $HurtBox
 
 # base stats -------------------------
 @export var base_speed := 200.0
@@ -77,6 +78,22 @@ func _physics_process(_delta):
 
 	handle_movement()
 	handle_attack()
+	_check_contact_damage()
+
+
+func _check_contact_damage() -> void:
+	if not can_take_damage or get_tree().paused or is_queued_for_deletion():
+		return
+
+	for area in _hurt_box.get_overlapping_areas():
+		if not area.is_in_group("enemy_hitbox") or area.is_queued_for_deletion():
+			continue
+		var enemy := area.get_parent() as Enemy
+		if not enemy or enemy.dead or not enemy.is_inside_tree() or enemy.is_queued_for_deletion():
+			continue
+
+		take_damage(enemy.damage)
+		return
 
 
 func update_target():
