@@ -104,7 +104,9 @@ func test_history() -> void:
 	var previous := a._attack_last_times[&"slow"]
 	a.simulate_elapsed(15)
 	base.attacks.reverse()
+	base.emit_changed()
 	a.try_attack()
+	check(a.get_runtime_data().attacks[0].attack_id == &"slow", "cached order updated")
 	check(a.executed == [&"fast"] and a._attack_last_times[&"slow"] == previous, "history follows ID")
 	b.try_attack()
 	check(b.executed == [&"slow", &"fast"], "second weapon ready in new order")

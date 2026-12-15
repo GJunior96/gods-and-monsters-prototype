@@ -5,6 +5,8 @@ var player
 var upgrades := {} # id -> stacks
 var global_modifiers: Array[Modifier] = []
 var extra_attacks: Array[AttackData] = []
+var weapon_revision := 0
+var _rebuilding := false
 
 
 func setup(p):
@@ -19,6 +21,9 @@ func apply_upgrade(upgrade: UpgradeData):
 
 
 func rebuild():
+	var previous_modifiers := global_modifiers.duplicate()
+	var previous_attacks := extra_attacks.duplicate()
+	_rebuilding = true
 	# Clear all modifiers
 	global_modifiers.clear()
 
@@ -33,6 +38,11 @@ func rebuild():
 		var upgrade = UpgradeDatabase.get_by_id(id)
 		if upgrade:
 			upgrade.apply(player, self)
+
+	_rebuilding = false
+	# A ordem e as repetições dos Resources representam composição e stacks.
+	if previous_modifiers != global_modifiers or previous_attacks != extra_attacks:
+		weapon_revision += 1
 
 
 func reset_player_stats():
@@ -49,6 +59,8 @@ func add_modifier(modifier: Modifier) -> void:
 		GlobalLogger.log("UpgradeManager: ignorando modificador nulo.", GlobalLogger.LogLevel.WARN)
 		return
 	global_modifiers.append(modifier)
+	if not _rebuilding:
+		weapon_revision += 1
 
 
 func get_modifiers() -> Array:
@@ -57,3 +69,5 @@ func get_modifiers() -> Array:
 
 func add_extra_attack(attack: AttackData) -> void:
 	extra_attacks.append(attack)
+	if not _rebuilding:
+		weapon_revision += 1

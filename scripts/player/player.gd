@@ -29,11 +29,11 @@ var current_target: Node2D
 var attack_direction: Vector2 = Vector2.RIGHT
 # --------------------------------------------
 
-# bebug attack vars ----------
+# debug attack vars ----------
 var show_attack_debug := true
-var base_points
-var inner_radius
-var attack_range
+var _debug_data_id := 0
+var _debug_points := PackedVector2Array()
+var _debug_range := 0.0
 # ---------------------------
 
 signal xp_changed(current, max)
@@ -66,10 +66,6 @@ func _ready():
 
 	equip(equipment_data)
 
-	if OS.is_debug_build() or show_attack_debug:
-		attack_range = equipment_data.attack_range
-		base_points = equipment_data.attacks[0].hit_shape.generate()
-
 
 func _process(delta):
 	_target_timer += delta
@@ -78,7 +74,8 @@ func _process(delta):
 		update_target()
 		_target_timer = 0.0
 
-	if show_attack_debug:
+	if show_attack_debug and OS.is_debug_build():
+		_update_attack_debug()
 		queue_redraw()
 
 
@@ -113,15 +110,31 @@ func update_target():
 			attack_direction = direction
 
 
+func _update_attack_debug() -> void:
+	var weapons: Array = equipment_manager.weapon_slot.equipments
+	var weapon := weapons.front() as WeaponBase if not weapons.is_empty() else null
+	var effective := weapon.get_runtime_data() if weapon else null
+	var id := effective.get_instance_id() if effective else 0
+	if id == _debug_data_id:
+		return
+	_debug_data_id = id
+	_debug_points.clear()
+	if effective and not effective.attacks.is_empty():
+		var shape := effective.attacks[0].hit_shape
+		if shape:
+			_debug_points = shape.generate()
+			_debug_range = effective.attack_range
+
+
 func _draw():
-	if not show_attack_debug or not OS.is_debug_build():
+	if not show_attack_debug or not OS.is_debug_build() or _debug_points.size() < 3:
 		return
 
 	var aim := Transform2D(attack_direction.angle(), global_position)
 	draw_set_transform_matrix(global_transform.affine_inverse() * aim)
-	draw_polygon(base_points, [Color("#ffd90080")])
-	draw_line(Vector2.ZERO, Vector2.RIGHT * attack_range, Color.GREEN, 3) # direcao do ataque
-	draw_circle(Vector2.ZERO, attack_range, Color(1, 0, 0, 0.2)) # range do ataque
+	draw_polygon(_debug_points, [Color("#ffd90080")])
+	draw_line(Vector2.ZERO, Vector2.RIGHT * _debug_range, Color.GREEN, 3) # direcao do ataque
+	draw_circle(Vector2.ZERO, _debug_range, Color(1, 0, 0, 0.2)) # range do ataque
 
 
 func handle_movement() -> void:

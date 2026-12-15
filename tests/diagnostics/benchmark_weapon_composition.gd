@@ -43,6 +43,8 @@ func _ready() -> void:
 func sample(manager: TimedEquipment, label: String) -> void:
 	Input.action_press("attack")
 	await physics_frames(31)
+	print("F08 ", label, " warmup_compositions_us=", manager.samples)
+	check(manager.samples.size() == 1, "one composition during warmup " + label)
 	manager.samples.clear()
 	attempts = 0
 	executions = 0
@@ -60,7 +62,8 @@ func sample(manager: TimedEquipment, label: String) -> void:
 	if count > 0:
 		median = (times[(count - 1) >> 1] + times[count >> 1]) / 2.0
 	print("F08 ", label, " wall_us=", wall, " attempts=", attempts, " executions=", executions,
-		" compositions=", count, " sum_us=", total, " mean_us=", float(total) / maxi(count, 1),
-		" median_us=", median)
+		" compositions=", count, " sum_us=", total, " mean_us=", float(total) / count if count else null,
+		" median_us=", median if count else null)
 	check(attempts == SAMPLE_TICKS, "continuous input " + label)
+	check(count == 0, "no steady-state composition " + label)
 	await frames(15)

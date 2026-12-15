@@ -7,13 +7,18 @@ const USEC_PER_SECOND := 1_000_000
 
 var can_attack := true
 var _runtime_data: WeaponData
+var _weapon_revision := -1
 var _attack_last_times: Dictionary[StringName, int] = {}
 var _clock_usec := 0
 var _fraction_usec := 0.0
 
 
 func setup(player_node: Node2D, equipment_data: EquipmentData) -> void:
+	if data and data.changed.is_connected(_invalidate_runtime_data):
+		data.changed.disconnect(_invalidate_runtime_data)
 	super.setup(player_node, equipment_data)
+	data.changed.connect(_invalidate_runtime_data)
+	_invalidate_runtime_data()
 	# O Player solicita o ataque de forma síncrona durante o passo de física.
 	process_physics_priority = player_node.process_physics_priority - 1
 
@@ -45,14 +50,13 @@ func try_attack() -> void:
 	if get_tree().paused:
 		return
 
-	_runtime_data = player.equipment_manager.get_final_weapon_data(data)
-
-	if _runtime_data == null:
+	var effective := get_runtime_data()
+	if effective == null:
 		return
 
 	var ready_attacks: Array[AttackData] = []
 
-	for attack: AttackData in _runtime_data.attacks:
+	for attack: AttackData in effective.attacks:
 		if attack == null or attack.pattern == null:
 			continue
 
@@ -77,5 +81,16 @@ func try_attack() -> void:
 	player.on_attack.emit()
 
 
+func _invalidate_runtime_data() -> void:
+	_runtime_data = null
+
+
 func get_runtime_data() -> WeaponData:
+	if not data or not is_instance_valid(player):
+		return null
+	var revision: int = player.upgrade_manager.weapon_revision
+	if _runtime_data == null or _weapon_revision != revision:
+		# Substitui a composição inteira. Golpes ativos mantêm os AttackData anteriores.
+		_runtime_data = player.equipment_manager.get_final_weapon_data(data)
+		_weapon_revision = revision
 	return _runtime_data

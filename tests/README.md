@@ -16,6 +16,7 @@ Na raiz do projeto:
 .\tests\run_tests.ps1 -Test test_attack_hit_window
 .\tests\run_tests.ps1 -Test test_attack_cooldowns
 .\tests\run_tests.ps1 -Test test_attack_direction
+.\tests\run_tests.ps1 -Test test_weapon_cache
 .\tests\run_tests.ps1 -Group upgrades
 .\tests\run_tests.ps1 -Test test_upgrade_availability
 .\tests\run_tests.ps1 -Test test_damage
@@ -71,7 +72,14 @@ godot --headless --path . --max-fps 60 --quit-after 1000 res://tests/diagnostics
 - F09 registra a mira, o eixo da arma, a base do golpe e as direções centrais do arco e da colisão na primeira amostra ativa. Compara dano à frente e atrás nas oito direções, na origem e com a transformação do Player em `main.tscn`. A suíte `test_attack_direction` também cobre escala não uniforme, espelhamento, Area Upgrade, knockback e troca, perda ou sobreposição de alvo. A inspeção visual em tela continua necessária.
 - F10 instrumenta a janela em passos físicos manuais de 1/60 e 1/10 s. A suíte permanente `test_attack_hit_window` também usa colisões reais, pausa nas três fases, remoções e configurações inválidas. Os avisos do GlobalLogger para esses dados inválidos são intencionais.
 - F11 compara duas cenas simultâneas contra o mesmo alvo. A suíte permanente `test_attack_hit_isolation` espera 20 de dano em dois golpes, inclusive com o mesmo padrão ou o mesmo `AttackData`. Também cobre múltiplas áreas do alvo, reentrada e remoções. Para testar contatos pendentes, complementa as colisões reais com emissões diretas do sinal durante a remoção.
-- F08 usa entrada contínua, uma arma por vez, 30 passos de aquecimento e 120 passos de física por amostra. Conta solicitações, cenas de ataque e chamadas à composição. Cronometra somente a chamada ao método original de composição. Repita três vezes sem FPS fixo para comparar com a referência da Etapa 0.
+- F08 usa entrada contínua, uma arma por vez, 30 passos de aquecimento e 120 passos de física por amostra. Espera uma composição no aquecimento de cada cenário e zero nas 120 solicitações seguintes. Cronometra somente a composição. Sem chamadas, a soma é zero e a média e a mediana ficam indefinidas. Repita três vezes sem FPS fixo para comparar com a referência da Etapa 0.
+
+### Cache de armas (F08)
+
+`test_weapon_cache` conta composições na arma equipada, incluindo consultas da depuração, upgrades durante um golpe e troca de equipamento. Use `WeaponBase.get_runtime_data()` para consultar a composição atual como somente leitura. O primeiro acesso após invalidação recompõe os dados.
+
+- Para testar alterações locais em uma cópia de `WeaponData`, chame `emit_changed()` nessa cópia após editar arrays ou Resources internos. O Godot não propaga automaticamente essas alterações. Todas as armas que usam essa configuração recebem a notificação.
+- Para alterações globais, use `add_modifier()`, `add_extra_attack()` ou `rebuild()` do UpgradeManager. Os Resources registrados são tratados como imutáveis. A revisão considera identidade, ordem e repetições nas listas. Evite editar as listas diretamente.
 
 ### Cadência da arma
 

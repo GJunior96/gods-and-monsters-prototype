@@ -15,6 +15,7 @@ func _ready() -> void:
 	check(slot.equipments.size() == 1 and weapon.data.id == "weapon_sword_basic"
 		and weapon._attack_last_times.is_empty(), "equipment")
 	check(weapon._clock_usec == 0, "new session starts with a fresh weapon clock")
+	check(weapon._runtime_data == null and upgrades.weapon_revision == 0, "fresh weapon cache")
 	check(upgrades.upgrades.is_empty() and upgrades.global_modifiers.is_empty()
 		and upgrades.extra_attacks.is_empty(), "upgrades")
 	check(not ui.visible and player.game_over.get_connections().size() == 1
@@ -51,6 +52,7 @@ func _ready() -> void:
 	tree.set_meta("catalog", UpgradeDatabase.upgrades[0].get_instance_id())
 	var ids := [player, weapon, upgrades, ui, $EnemySpawner, $EnemySpawner/SpawnTimer,
 		player.get_node("DamageTimer")].map(func(node): return node.get_instance_id())
+	ids.append(weapon.get_runtime_data().get_instance_id())
 	while not GameManager.is_game_over:
 		await tree.process_frame
 	var end := GameManager.time_survived
