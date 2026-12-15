@@ -8,19 +8,16 @@ extends Control
 
 var current_upgrades := []
 var player
+var _owns_pause := false
 
 func _ready():
 	visible = false
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
-func hide_upgrade():
-	visible = false
-
-
-func _show_upgrades(p):
+func _show_upgrades(p: Player, options: Array) -> void:
 	player = p
-	current_upgrades = UpgradeRoll.roll_upgrades(player, buttons.size())
+	current_upgrades = options
 
 	for i in range(buttons.size()):
 		if i < current_upgrades.size():
@@ -31,21 +28,30 @@ func _show_upgrades(p):
 		else:
 			buttons[i].visible = false
 
+	_owns_pause = not get_tree().paused
+	if _owns_pause:
+		get_tree().paused = true
 	show()
-	get_tree().paused = true
 
 
-func _on_upgrade_selected(index):
-	var upgrade = current_upgrades[index]
-
-	player.upgrade_manager.apply_upgrade(upgrade)
-
-	_close()
-
-
-func _close():
-	get_tree().paused = false
+func _on_upgrade_selected(index: int) -> void:
+	if is_queued_for_deletion():
+		return
 	hide()
+	queue_free()
+	if not GameManager.is_game_over:
+		player.upgrade_manager.apply_upgrade(current_upgrades[index])
+	_release_pause()
+
+
+func _exit_tree() -> void:
+	_release_pause()
+
+
+func _release_pause() -> void:
+	if _owns_pause and not GameManager.is_game_over:
+		get_tree().paused = false
+	_owns_pause = false
 
 
 func _format_upgrade(upgrade: UpgradeData) -> String:

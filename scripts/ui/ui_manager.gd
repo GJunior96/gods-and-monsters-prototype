@@ -8,6 +8,10 @@ func _ready():
 
 
 func _on_level_up(player):
+	var options := UpgradeRoll.roll_upgrades(player)
+	if options.is_empty():
+		return
+
 	var ui = preload("res://scenes/ui/UpgradeUI.tscn").instantiate()
 	ui_layer.add_child(ui)
-	ui._show_upgrades(player)
+	ui._show_upgrades(player, options)
