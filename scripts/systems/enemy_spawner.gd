@@ -7,15 +7,31 @@ extends Node2D
 @export var max_enemies := 15
 
 var player: CharacterBody2D
+var _spawn_timer: Timer
 
 func _ready():
+	process_mode = Node.PROCESS_MODE_PAUSABLE
 	player = get_tree().get_first_node_in_group("player")
-	_spawn_loop()
+	_spawn_timer = Timer.new()
+	_spawn_timer.name = "SpawnTimer"
+	_spawn_timer.timeout.connect(_spawn_and_schedule)
+	add_child(_spawn_timer)
 
-func _spawn_loop():
-	while true:
-		spawn_enemy()
-		await get_tree().create_timer(spawn_interval).timeout
+	# If the scene starts paused, wait for the first playable frame.
+	set_process(get_tree().paused)
+	if not get_tree().paused:
+		_spawn_and_schedule()
+
+
+func _process(_delta: float) -> void:
+	set_process(false)
+	_spawn_and_schedule()
+
+
+func _spawn_and_schedule() -> void:
+	spawn_enemy()
+	if _spawn_timer.is_stopped() or _spawn_timer.wait_time != spawn_interval:
+		_spawn_timer.start(spawn_interval)
 
 
 func spawn_enemy():
