@@ -118,3 +118,12 @@ Runtime smoke test:
 - Distinguish startup validation from actual gameplay testing.
 - Report any untested gameplay behavior.
 - Do not modify unrelated systems while fixing test failures.
+
+
+* Prioritize objective and concise responses.
+* Implementation plans must contain only objective, proposed changes, affected files, planned tests, and relevant risks.
+* Implementation reports must contain a summary of changes, modified files, test results, issues encountered, and pending manual validations.
+* Avoid repeating information, reproducing code already available in the diff, or presenting unnecessarily full logs.
+* Group test results, detailing individually only failures or unexpected results.
+* Reserve extensive explanations for architectural decisions, complex problems, or explicit requests.
+* When running Godot tests, account for the previously identified Windows certificate access limitation inside the sandbox. Request authorization to run outside the sandbox when needed, avoiding repeated environmental diagnostics.
