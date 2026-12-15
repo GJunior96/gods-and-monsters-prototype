@@ -166,7 +166,8 @@ func test_cooldown_history() -> void:
 	check(node.executed == [&"melee", &"projectile"], "both ready on first attack")
 
 	# Com o bônus, os intervalos passam a 10 s e 30 s.
-	var previous := node.simulate_elapsed(15.0)
+	var previous := node._attack_last_times[&"projectile"]
+	node.simulate_elapsed(15.0)
 	var haste := CooldownModifier.new()
 	haste.reduction = 0.5
 	$Player.upgrade_manager.add_modifier(haste)

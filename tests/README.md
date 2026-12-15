@@ -14,6 +14,7 @@ Na raiz do projeto:
 .\tests\run_tests.ps1 -Test test_attack_identity
 .\tests\run_tests.ps1 -Test test_attack_hit_isolation
 .\tests\run_tests.ps1 -Test test_attack_hit_window
+.\tests\run_tests.ps1 -Test test_attack_cooldowns
 .\tests\run_tests.ps1 -Group upgrades
 .\tests\run_tests.ps1 -Test test_upgrade_availability
 .\tests\run_tests.ps1 -Test test_damage
@@ -28,7 +29,7 @@ Consulte `$LASTEXITCODE`: zero indica sucesso. A execução falha em caso de err
 
 ## Cobertura
 
-- `combat` cobre o disparo manual da espada equipada, impactos em inimigos reais, knockback, eliminação, alcance e duas execuções melee simultâneas. Para testar cooldowns de 10 e 30 s sem esperar, o segundo caso desloca o histórico em 15 s pelo suporte `recording_weapon.gd`. Os dois padrões e as colisões são reais.
+- `combat` cobre o disparo manual da espada equipada, impactos em inimigos reais, knockback, eliminação, alcance e duas execuções melee simultâneas. Para testar intervalos longos sem esperar, `recording_weapon.gd` avança o relógio da arma pelo método de física e preserva os horários registrados.
 
 - `player` cobre dano, invulnerabilidade, pausa, remoção e encerramento com timer ativo.
 - `enemies` cobre spawn, contato individual e com 200 inimigos, estados, registro, seleção de alvos e 180 segundos de progressão. A subclasse de teste conta chamadas a `take_damage()`, sem medir consultas internas à física.
@@ -64,12 +65,24 @@ godot --headless --path . --max-fps 60 --quit-after 1600 res://tests/diagnostics
 godot --headless --path . --max-fps 60 --quit-after 1000 res://tests/diagnostics/benchmark_weapon_composition.tscn
 ```
 
-- F06 usa o padrão gravador com IDs repetidos, um ID vazio e o controle independente `slow`. Cada passo desloca em 15 s os horários registrados. A suíte permanente `test_attack_identity` cobre colisões, upgrades, reordenação e armas com Resources compartilhados. A primeira entrada com ID válido prevalece, na ordem dos originais seguida dos adicionais. Os avisos intencionais do GlobalLogger identificam a arma, a origem e o índice a partir de zero. Um adicional rejeitado continua disponível para outras armas.
-- F07 aguarda pelo menos 600 ms reais com a árvore pausada e compara o tempo do golpe com a disponibilidade na retomada.
+- F06 usa o padrão gravador com IDs repetidos, um ID vazio e o controle independente `slow`. Cada passo simula 15 s de gameplay. A suíte permanente `test_attack_identity` cobre colisões, upgrades, reordenação e armas com Resources compartilhados. A primeira entrada com ID válido prevalece, na ordem dos originais seguida dos adicionais. Os avisos intencionais do GlobalLogger identificam a arma, a origem e o índice a partir de zero. Um adicional rejeitado continua disponível para outras armas.
+- F07 aguarda pelo menos 600 ms reais com a árvore pausada. O resultado esperado é `clock_advance_us=0` e `immediate_new_slash=false`. A suíte `test_attack_cooldowns` verifica limites exatos, alterações de intervalo, pausas sucessivas, seleção de upgrade e disparo contínuo.
 - F09 registra a mira, o eixo da arma, a base do golpe e as direções centrais do arco e da colisão na primeira amostra ativa. Compara dano à frente e atrás nas quatro direções, na origem e com a transformação do Player em `main.tscn`. A inspeção visual em tela continua necessária.
 - F10 instrumenta a janela em passos físicos manuais de 1/60 e 1/10 s. A suíte permanente `test_attack_hit_window` também usa colisões reais, pausa nas três fases, remoções e configurações inválidas. Os avisos do GlobalLogger para esses dados inválidos são intencionais.
 - F11 compara duas cenas simultâneas contra o mesmo alvo. A suíte permanente `test_attack_hit_isolation` espera 20 de dano em dois golpes, inclusive com o mesmo padrão ou o mesmo `AttackData`. Também cobre múltiplas áreas do alvo, reentrada e remoções. Para testar contatos pendentes, complementa as colisões reais com emissões diretas do sinal durante a remoção.
-- F08 usa entrada contínua, uma arma por vez, 30 passos de aquecimento e 120 passos de física por amostra. Conta solicitações, cenas de ataque e chamadas à composição. Cronometra somente a chamada ao método original de composição. Repita três vezes sem FPS fixo, pois o cooldown atual usa tempo real.
+- F08 usa entrada contínua, uma arma por vez, 30 passos de aquecimento e 120 passos de física por amostra. Conta solicitações, cenas de ataque e chamadas à composição. Cronometra somente a chamada ao método original de composição. Repita três vezes sem FPS fixo para comparar com a referência da Etapa 0.
+
+### Cadência da arma
+
+O argumento após `--` seleciona a frequência física da suíte (30, 60 ou 120 Hz). Para comparar com tempo real, substitua `--fixed-fps` por `--max-fps`. As linhas `CADENCE` mostram os instantes em microssegundos de gameplay. A arma dispara no primeiro passo disponível. Por exemplo, 450 ms correspondem a 14 passos a 30 Hz, 27 a 60 Hz e 54 a 120 Hz.
+
+```powershell
+foreach ($fps in 10,15,30,60,120) {
+    foreach ($hz in 30,60,120) {
+        godot --headless --path . --fixed-fps $fps --quit-after 2500 res://tests/combat/test_attack_cooldowns.tscn -- $hz
+    }
+}
+```
 
 ### Diagnóstico de colisões da F10
 

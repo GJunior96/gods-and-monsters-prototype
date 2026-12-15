@@ -9,9 +9,6 @@ class Pattern extends AttackPattern:
 var executed: Array[StringName] = []
 
 
-func simulate_elapsed(seconds: float) -> float:
+func simulate_elapsed(seconds: float) -> void:
 	executed.clear()
-	var previous := Time.get_ticks_msec() / 1000.0 - seconds
-	for id in _attack_last_times:
-		_attack_last_times[id] = previous
-	return previous
+	_physics_process(seconds)

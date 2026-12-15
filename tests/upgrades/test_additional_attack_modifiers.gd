@@ -66,7 +66,8 @@ func _ready() -> void:
 	node.setup($Player, weapon)
 	node.try_attack()
 	check(node.executed == [&"base", &"extra", &"push"], "all ready in registration order")
-	var previous := node.simulate_elapsed(15.0)
+	var previous := node._attack_last_times[&"base"]
+	node.simulate_elapsed(15.0)
 	manager.apply_upgrade(haste)
 
 	for i in 3:

@@ -14,6 +14,7 @@ func _ready() -> void:
 		and player.can_take_damage and player.get_node("DamageTimer").is_stopped(), "player")
 	check(slot.equipments.size() == 1 and weapon.data.id == "weapon_sword_basic"
 		and weapon._attack_last_times.is_empty(), "equipment")
+	check(weapon._clock_usec == 0, "new session starts with a fresh weapon clock")
 	check(upgrades.upgrades.is_empty() and upgrades.global_modifiers.is_empty()
 		and upgrades.extra_attacks.is_empty(), "upgrades")
 	check(not ui.visible and player.game_over.get_connections().size() == 1
@@ -35,6 +36,8 @@ func _ready() -> void:
 		finish()
 		return
 
+	weapon.try_attack()
+	check(weapon._attack_last_times.has(&"Slash"), "weapon history populated before restart")
 	player.gain_xp(25)
 	var menu = $UI.get_child(0)
 	var upgrade = menu.current_upgrades[0]

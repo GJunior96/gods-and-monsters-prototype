@@ -33,7 +33,8 @@ func _ready() -> void:
 	check(active_ids().is_empty(), "both attacks expired")
 	weapon.try_attack()
 	check(active_ids().is_empty(), "both cooling down")
-	var previous := weapon.simulate_elapsed(15.0)
+	var previous := weapon._attack_last_times[&"heavy"]
+	weapon.simulate_elapsed(15.0)
 	weapon.try_attack()
 	check(active_ids() == [&"Slash"], "only fast attack ready")
 	check(weapon._attack_last_times[&"heavy"] == previous, "heavy history unchanged")

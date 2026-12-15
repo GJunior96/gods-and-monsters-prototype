@@ -43,9 +43,7 @@ func test_originals() -> void:
 	probe.simulate_elapsed(15)
 	probe.try_attack()
 	check(probe.executed == [&"same"], "only first attack ready after 15 s")
-	probe.executed.clear()
-	for id in probe._attack_last_times:
-		probe._attack_last_times[id] -= 15.0
+	probe.simulate_elapsed(15)
 	probe.try_attack()
 	check(probe.executed == [&"same", &"Same"], "independent slow attack ready after 30 s")
 	check(base.attacks.size() == 6 and first.attack_id == duplicate.attack_id
@@ -71,7 +69,8 @@ func test_upgrades() -> void:
 	var probe := equip_probe(base)
 	probe.try_attack()
 	check(probe.executed == [&"base", &"extra"], "one simultaneous execution per unique ID")
-	var previous := probe.simulate_elapsed(15)
+	var previous := probe._attack_last_times[&"extra"]
+	probe.simulate_elapsed(15)
 	for i in 3:
 		upgrades.rebuild()
 		var effective := equipment.get_final_weapon_data(base)
@@ -102,7 +101,8 @@ func test_history() -> void:
 	var b := equip_probe(base)
 	a.try_attack()
 	check(b._attack_last_times.is_empty(), "shared data, independent history")
-	var previous := a.simulate_elapsed(15)
+	var previous := a._attack_last_times[&"slow"]
+	a.simulate_elapsed(15)
 	base.attacks.reverse()
 	a.try_attack()
 	check(a.executed == [&"fast"] and a._attack_last_times[&"slow"] == previous, "history follows ID")

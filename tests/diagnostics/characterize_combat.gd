@@ -41,9 +41,7 @@ func observe_ids() -> void:
 	print("F06 first=", probe.executed, " history_keys=", probe._attack_last_times.keys())
 	# O controle "slow" deve ficar disponível após dois intervalos de 15 s.
 	for i in 2:
-		probe.executed.clear()
-		for id in probe._attack_last_times:
-			probe._attack_last_times[id] -= 15.0
+		probe.simulate_elapsed(15)
 		probe.try_attack()
 		print("F06 step=", i + 1, " executed=", probe.executed)
 	probe.queue_free()
@@ -72,6 +70,7 @@ func observe_pause() -> void:
 	var fired := Time.get_ticks_msec()
 	await frames(2)
 	var before := slash._time
+	var weapon_before := weapon._clock_usec
 	var start := Time.get_ticks_msec()
 	get_tree().paused = true
 	# O relógio real também precisa avançar em --fixed-fps.
@@ -82,7 +81,7 @@ func observe_pause() -> void:
 	get_tree().paused = false
 	weapon.try_attack()
 	print("F07 before_pause_ms=", start - fired, " paused_ms=", Time.get_ticks_msec() - start, " elapsed_before_after=", [before, frozen],
-		" immediate_new_slash=", get_child(-1) != slash)
+		" clock_advance_us=", weapon._clock_usec - weapon_before, " immediate_new_slash=", get_child(-1) != slash)
 	await frames(16)
 
 
