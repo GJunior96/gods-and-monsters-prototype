@@ -1,9 +1,6 @@
 extends "res://tests/support/test_case.gd"
 
-# Exercita WeaponBase sem criar efeitos visuais ou depender de alvos na cena.
-class RecordPattern extends AttackPattern:
-	func execute(equipment, _player, attack: AttackData) -> void:
-		equipment.get_meta("executed").append(attack.attack_id)
+const RecordingWeapon = preload("res://tests/support/recording_weapon.gd")
 
 
 func _ready() -> void:
@@ -161,26 +158,21 @@ func test_cooldown_history() -> void:
 	weapon.attacks[0].cooldown = 20.0
 	weapon.attacks[1].cooldown = 60.0
 	for attack in weapon.attacks:
-		attack.pattern = RecordPattern.new()
-	var node := WeaponBase.new()
+		attack.pattern = RecordingWeapon.Pattern.new()
+	var node := RecordingWeapon.new()
 	add_child(node)
 	node.setup($Player, weapon)
-	var executed := []
-	node.set_meta("executed", executed)
 	node.try_attack()
-	check(executed == [&"melee", &"projectile"], "both ready on first attack")
-	executed.clear()
+	check(node.executed == [&"melee", &"projectile"], "both ready on first attack")
 
 	# Com o bônus, os intervalos passam a 10 s e 30 s.
-	var previous := Time.get_ticks_msec() / 1000.0 - 15.0
-	for attack in weapon.attacks:
-		node._attack_last_times[attack.attack_id] = previous
+	var previous := node.simulate_elapsed(15.0)
 	var haste := CooldownModifier.new()
 	haste.reduction = 0.5
 	$Player.upgrade_manager.add_modifier(haste)
 	node.try_attack()
-	check(executed == [&"melee"], "only the shorter cooldown is ready")
+	check(node.executed == [&"melee"], "only the shorter cooldown is ready")
 	check(node._attack_last_times[&"projectile"] == previous, "long cooldown history preserved")
 	node.try_attack()
-	check(executed.size() == 1, "recomposition does not reset cooldowns")
+	check(node.executed.size() == 1, "recomposition does not reset cooldowns")
 	node.queue_free()

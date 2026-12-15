@@ -1,8 +1,6 @@
 extends "res://tests/support/test_case.gd"
 
-class RecordPattern extends AttackPattern:
-	func execute(equipment, _player, attack: AttackData) -> void:
-		equipment.get_meta("executed").append(attack.attack_id)
+const RecordingWeapon = preload("res://tests/support/recording_weapon.gd")
 
 
 func make_attack(id: StringName, policy: HitPolicy, cooldown: float) -> AttackData:
@@ -10,7 +8,7 @@ func make_attack(id: StringName, policy: HitPolicy, cooldown: float) -> AttackDa
 	attack.attack_id = id
 	attack.damage = 10
 	attack.cooldown = cooldown
-	attack.pattern = RecordPattern.new()
+	attack.pattern = RecordingWeapon.Pattern.new()
 	attack.hit_policy = policy
 	return attack
 
@@ -63,17 +61,12 @@ func _ready() -> void:
 	manager.apply_upgrade(factor)
 	manager.apply_upgrade(push)
 	manager.apply_upgrade(bonus)
-	var node := WeaponBase.new()
+	var node := RecordingWeapon.new()
 	add_child(node)
 	node.setup($Player, weapon)
-	var executed := []
-	node.set_meta("executed", executed)
 	node.try_attack()
-	check(executed == [&"base", &"extra", &"push"], "all ready in registration order")
-	executed.clear()
-	var previous := Time.get_ticks_msec() / 1000.0 - 15.0
-	for id in node._attack_last_times:
-		node._attack_last_times[id] = previous
+	check(node.executed == [&"base", &"extra", &"push"], "all ready in registration order")
+	var previous := node.simulate_elapsed(15.0)
 	manager.apply_upgrade(haste)
 
 	for i in 3:
@@ -93,7 +86,7 @@ func _ready() -> void:
 		check(first.attacks[1].damage == 17 and first.attacks[1].cooldown == 20, "previous composition isolated")
 
 	node.try_attack()
-	check(executed == [&"extra"], "only extra ready after haste")
+	check(node.executed == [&"extra"], "only extra ready after haste")
 	check(node._attack_last_times[&"base"] == previous and node._attack_last_times[&"push"] == previous,
 		"history preserved")
 	node.queue_free()

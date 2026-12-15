@@ -24,12 +24,15 @@ func _ready() -> void:
 	var ui = $UI.get_child(-1)
 	ui.queue_free()
 	await frames(2)
+	check(not is_instance_valid(ui), "removed interface destroyed")
 	check(not get_tree().paused, "removing active UI releases its pause")
 	get_tree().paused = false
 	gain_level()
 	GameManager.is_game_over = true
-	$UI.get_child(-1).buttons[0].pressed.emit()
+	var game_over_ui = $UI.get_child(-1)
+	game_over_ui.buttons[0].pressed.emit()
 	await frames(2)
+	check(not is_instance_valid(game_over_ui), "upgrade interface destroyed after game over")
 	check(get_tree().paused, "game over remains paused")
 	check(manager.upgrades.is_empty(), "no selection after game over")
 	finish()
@@ -65,3 +68,4 @@ func select_upgrade(count: int) -> void:
 	check(get_tree().paused == already_paused, "restore previous pause")
 	await frames(2)
 	check($UI.get_child_count() == 0, "closed interface released")
+	check(not is_instance_valid(ui), "UpgradeUI destroyed after selection with %d options" % count)

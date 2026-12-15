@@ -24,6 +24,8 @@ func _ready() -> void:
 
 	test_invalid_ids(manager)
 	test_rebuild(manager)
+	manager.upgrades.clear()
+	manager.rebuild()
 	UpgradeDatabase._index_upgrades(originals.duplicate())
 	finish()
 

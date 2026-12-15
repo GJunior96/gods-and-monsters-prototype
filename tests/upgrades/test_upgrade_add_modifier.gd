@@ -56,5 +56,7 @@ func _ready() -> void:
 		for attack in weapon.attacks:
 			check(attack.damage == 10.0, "base damage unchanged")
 	check(first.modifier.bonus == 2.0 and second.modifier.bonus == 3.0, "modifier resources unchanged")
+	manager.upgrades.clear()
+	manager.rebuild()
 	UpgradeDatabase._index_upgrades(original_catalog.duplicate())
 	finish()

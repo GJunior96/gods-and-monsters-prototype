@@ -41,7 +41,8 @@ func test_classification() -> void:
 	check(saved == OK, "save explicit cooldown type")
 	if saved == OK:
 		var restored := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as CooldownModifier
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+		var removed := DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+		check(removed == OK and not FileAccess.file_exists(path), "remove temporary cooldown resource")
 		check(restored != null and restored.type == ModifierType.Type.ADDITIVE, "reload additive cooldown")
 	var damage := DamageModifier.new()
 	damage.type = ModifierType.Type.MULTIPLICATIVE
