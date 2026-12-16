@@ -9,4 +9,3 @@ func register_enemy(enemy: Enemy):
 
 func unregister_enemy(enemy: Enemy):
 	enemies.erase(enemy)
-

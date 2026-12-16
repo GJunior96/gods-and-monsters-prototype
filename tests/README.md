@@ -37,10 +37,12 @@ Consulte `$LASTEXITCODE`: zero indica sucesso. A execução falha em caso de err
 
 ### Combate
 
-Na consolidação da branch, as oito suítes de combate somam 434 das 1.225 verificações permanentes a 60 FPS simulados.
+Após a validação de Resources, as dez suítes de combate somam 453 das 1.258 verificações permanentes a 60 FPS simulados.
 
 | Suíte | Verificações | Responsabilidade |
 |---|---:|---|
+| `test_equipment_validation` | 11 | F18 — equipamentos inválidos, preservação da arma e do cooldown |
+| `test_unavailable_patterns` | 8 | F12 — projétil e giro indisponíveis, isolados e com Slash |
 | `test_melee_attack` | 8 | Entrada manual, dano, knockback, eliminação e alcance da espada |
 | `test_attack_execution` | 8 | Execuções simultâneas, expiração e recargas independentes |
 | `test_attack_identity` | 20 | F06 — IDs originais e adicionais, duplicatas e reordenação |
@@ -58,6 +60,8 @@ Use `physics_frames()` para passos de simulação e `frames()` para apresentaç�
 
 | Suíte | Cobertura |
 |---|---|
+| `test_resource_loading` | F36 — retorno nulo simulado, Resource sem tipo e filtragem recursiva dos catálogos reais. |
+| `test_multi_attack_validation` | F03 — modificador indisponível com arma vazia e com bônus de dano. |
 | `test_upgrade_database` | F01 — indexação por ID, duplicatas em ordens distintas, IDs vazios ou ausentes e reconstrução. |
 | `test_upgrade_add_modifier` | F02 — registro global por stack e reconstrução sem acúmulo. |
 | `test_attack_modifiers` | F03 — modificadores concretos, elegibilidade, formas compartilhadas e cooldowns independentes. |

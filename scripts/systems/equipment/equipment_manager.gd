@@ -23,9 +23,19 @@ func _ready():
 
 
 func equip(data: EquipmentData, _player) -> void:
-	var equipment = data.create_instance(player)
-	var slot = slots[data.slot_type]
-
+	if data == null:
+		GlobalLogger.log("Equipamento ausente.", GlobalLogger.LogLevel.WARN)
+		return
+	var slot: EquipmentSlot = slots.get(data.slot_type)
+	if not is_instance_valid(slot) or slot.is_queued_for_deletion():
+		GlobalLogger.log("Slot indisponível para %s" % data.id, GlobalLogger.LogLevel.WARN)
+		return
+	var equipment := data.create_instance(player)
+	if equipment == null or (slot == weapon_slot and not equipment is WeaponBase):
+		if equipment != null:
+			equipment.free()
+		GlobalLogger.log("Instância incompatível para %s" % data.id, GlobalLogger.LogLevel.WARN)
+		return
 	slot.equip(equipment)
 
 

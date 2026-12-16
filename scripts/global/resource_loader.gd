@@ -9,14 +9,28 @@ static func _load_resources_from_folder(path: String, type_check = null) -> Arra
 		push_error("Folder not found: " + path)
 		return result
 	
-	for file in dir .get_files():
+	for file in dir.get_files():
 		if file.ends_with(".tres"):
-			var res = load(path + "/" + file)
-
-			if type_check == null or res.TYPE == (type_check):
+			var file_path := path.path_join(file)
+			var res := load(file_path)
+			if _accept_resource(res, type_check, file_path):
 				result.append(res)
 
 	for folder in dir.get_directories():
 		result += _load_resources_from_folder(path + "/" + folder, type_check)
 
 	return result
+
+
+static func _accept_resource(res: Resource, type_check, path: String) -> bool:
+	if res == null:
+		GlobalLogger.log("Falha ao carregar " + path, GlobalLogger.LogLevel.WARN)
+		return false
+	if type_check == null:
+		return true
+	if type_check == EquipmentData.TYPE and res is EquipmentData:
+		return true
+	if type_check == UpgradeData.TYPE and res is UpgradeData:
+		return true
+	GlobalLogger.log("Resource ignorado em %s (esperado %s)" % [path, type_check], GlobalLogger.LogLevel.WARN)
+	return false

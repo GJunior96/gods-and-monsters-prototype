@@ -13,6 +13,12 @@ extends EquipmentData
 
 
 func create_instance(player) -> EquipmentBase:
-	var weapon: WeaponBase = weapon_scene.instantiate()
+	if weapon_scene == null or not weapon_scene.can_instantiate():
+		return null
+	var weapon := weapon_scene.instantiate()
+	if not weapon is WeaponBase:
+		if weapon != null:
+			weapon.free()
+		return null
 	weapon.setup(player, self)
 	return weapon
