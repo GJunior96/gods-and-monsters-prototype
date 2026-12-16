@@ -64,6 +64,34 @@ O Character Lab deve atender prioritariamente às necessidades de Gods and Monst
 
 Não antecipar infraestrutura de plugins, abstrações adicionais ou mecanismos de extensão. A transformação em plugin só será considerada após a validação da ferramenta em Gods and Monsters.
 
+## Direção visual da interface
+
+Os mockups orientam a organização da ferramenta a longo prazo. A partir da etapa 2, priorizar a área de trabalho, a legibilidade e o acesso aos controles existentes. As imagens não fixam dimensões, valores, quantidade de personagens ou funcionalidades. Evitar reproduzi-las pixel por pixel.
+
+| Modo e referência | Organização do trabalho |
+| --- | --- |
+| [Edit](mockups/character-lab/edit-mode.png) | Selecionar personagem, animação e direção à esquerda. Editar o personagem no centro e mostrar no Inspector à direita as propriedades da seleção. |
+| [Compare](mockups/character-lab/compare-mode.png) | Identificar cada preview na lista e no viewport com a mesma letra e destaque visual. Exibir os personagens lado a lado sobre chão e régua comuns. Distinguir ajustes individuais das opções gerais de visualização no Inspector. |
+| [Game Preview](mockups/character-lab/game-preview-mode.png) | Manter a seleção à esquerda, destacar o enquadramento do jogo no centro e informar resolução e zoom efetivos à direita. Os valores ilustrados não substituem as configurações reais do gameplay. |
+
+Manter a barra de modos no topo, com o modo ativo destacado. Preservar o viewport central livre de sobreposições dos painéis e a barra de reprodução imediatamente abaixo dele. Usar painéis redimensionáveis com componentes nativos do Godot, como `HSplitContainer` e `VSplitContainer`, quando adequados. Em janelas menores, permitir recolher ou rolar o conteúdo lateral sem bloquear os controles de reprodução e zoom.
+
+Adotar tema escuro, compacto e consistente, com contraste e áreas de interação suficientes. Exibir somente ações funcionais. A timeline inferior entra na etapa 3, sem reservar espaço vazio na etapa 2. Adicionar trilhas e ferramentas contextuais conforme cada etapa for implementada. Reservar o refinamento estético para a integração final.
+
+### Janela, renderização e apresentação
+
+Abrir o Lab maximizado em janela redimensionável, com a interface na resolução disponível do monitor, independente da resolução interna do jogo. Usar containers responsivos e painéis redimensionáveis. Renderizar fontes, ícones e controles diretamente na interface. Isolar os personagens preferencialmente em um `SubViewport` exibido por um `SubViewportContainer`, com filtragem Nearest Neighbor para os sprites. Aplicar os ajustes de janela somente ao Lab, preservando as configurações globais e a portabilidade.
+
+Em Edit e Compare, aproveitar toda a área central e permitir zoom livre da câmera. Em Game Preview, renderizar internamente com a resolução, a câmera e as configurações efetivas do gameplay. O zoom da câmera determina o enquadramento no mundo. A ampliação de apresentação afeta somente a imagem pronta, sempre com proporção preservada.
+
+| Apresentação | Comportamento |
+| --- | --- |
+| Actual Size | Um pixel renderizado por pixel de tela. |
+| Integer Scale | Maior fator inteiro que cabe na área disponível, com mínimo de 1×. |
+| Fit to Viewport | Ajuste proporcional à área disponível, inclusive com redução ou escala fracionária. |
+
+Quando 1× não couber, permitir percorrer a imagem em Actual Size e Integer Scale. Em Fit to Viewport, manter o quadro inteiro visível.
+
 ## Etapas e critérios de conclusão
 
 A ordem abaixo é a sequência de entrega. As dependências indicam quais capacidades precisam estar disponíveis. Cada etapa também deve cumprir os critérios transversais de persistência e validação descritos ao final.
@@ -80,8 +108,22 @@ A ordem abaixo é a sequência de entrega. As dependências indicam quais capaci
 
 **Dependência** — Etapa 1.
 
+- O Lab abre maximizado e redimensionável. A interface permanece nítida e independente do jogo. Edit e Compare ocupam a área central disponível. Em Game Preview, alternar entre Actual Size, Integer Scale e Fit to Viewport ou redimensionar painéis mantém a resolução interna, o zoom da câmera e a proporção da imagem. Validar também áreas menores que a resolução interna, filtragem dos sprites e ausência de alterações globais.
+- A barra superior alterna entre Edit, Compare e Game Preview. Os painéis laterais são redimensionáveis. A barra abaixo do viewport mantém play/pausa, navegação por frames, loop e velocidade. FPS, zoom livre, salvar e descartar permanecem acessíveis.
+- Em Edit, o painel esquerdo seleciona personagem, ação e direção. O Inspector permite ajustar a origem de chão por personagem. Salvar, reabrir e descartar preservam o comportamento das cópias de trabalho.
+- Em Compare, é possível adicionar, selecionar, posicionar horizontalmente e remover previews. Cada um mantém personagem, ação, direção e estado de reprodução independentes com seu próprio `CharacterAnimationPlayer`. A barra controla o preview ativo. Trocar a seleção não reinicia os demais. Carregar texturas sob demanda apenas para as combinações em uso.
 - Shogar e outro personagem aparecem simultaneamente sobre a mesma linha de chão, com origens configuráveis, grade de pixels e referência de 1 m equivalente a 45 pixels do mundo.
-- Alterar o zoom de edição preserva escala e alinhamento. O Game Preview acompanha a resolução e o zoom efetivos do jogo quando essas configurações mudam.
+- Grade, chão e régua em metros e pixels podem ser alternados. Dimensões e margens transparentes dos PNGs não determinam a escala dos personagens. Manter densidade, diretório de personagens e referência da câmera configuráveis na integração do projeto.
+- O Game Preview acompanha mudanças na resolução do projeto e no zoom da câmera de gameplay. Redimensionar os painéis preserva a proporção do enquadramento. Voltar à edição restaura o zoom livre, sem alterar escala, alinhamento ou estado de reprodução.
+- Validar seleção e reprodução independentes, carregamento sob demanda, persistência da origem, alinhamento com PNGs de tamanhos distintos e alternância de modos. Conferir visualmente os três modos, inclusive com painéis estreitos. Enquanto só houver Shogar, usar duas instâncias e texturas sintéticas e registrar como pendente a comparação visual com outro personagem.
+
+**Comportamento implementado na etapa 2**
+
+- Edit grava FPS, loop e origem de chão na cópia de trabalho. Compare e Game Preview permitem experimentar FPS e loop por instância. Voltar a Edit restaura os valores configurados da ação. A origem de chão pertence ao personagem e é compartilhada entre previews dele.
+- Quando não há origem salva, o Lab usa a base visível do primeiro frame da ação inicial, preferindo `idle`. O valor é relativo ao centro do sprite e pode ser corrigido no Inspector antes de salvar. Sombras ou acessórios abaixo dos pés podem afetar a estimativa.
+- Em Edit e Compare, usar a roda para zoom, arrastar com o botão central para deslocar a câmera e clicar duas vezes com esse botão para recentralizar. Em Game Preview, arrastar com o botão esquerdo para percorrer uma imagem maior que o painel.
+
+**Validação da etapa 2** — No Godot 4.5.1, as três suítes do Lab passaram em 86 verificações, incluindo 34 da etapa 2. Editor e inicialização headless concluídos. Capturas renderizadas confirmaram os três modos, duas instâncias de Shogar e a separação entre janela e resolução interna. A abertura maximizada foi verificada em 2512 × 1417 e o redimensionamento em 1200 × 720 e 640 × 360. Permanecem pendentes a avaliação interativa dos controles e a comparação visual com um segundo personagem real.
 
 ### 3. `feat/character-lab-timeline`
 
@@ -125,6 +167,7 @@ A ordem abaixo é a sequência de entrega. As dependências indicam quais capaci
 
 **Dependências** — Etapas 1 a 7.
 
+- Refinar o tema, a hierarquia visual, os espaçamentos e a consistência entre os três modos com base nos mockups e na validação de uso.
 - O gameplay usa diretamente os Resources salvos e o mesmo `CharacterAnimationPlayer`. Shogar apresenta poses, âncoras, efeitos e janelas equivalentes aos do Lab para a mesma ação, direção e instante.
 - Ataques legados continuam funcionais. Ataques vinculados seguem a timeline sem um segundo relógio concorrente. A seleção da pose corporal preserva a execução simultânea e os cooldowns independentes.
 - O combate mantém isolamento de alvos, políticas de acerto e modificadores, inclusive com geometria compartilhada. A integração é validada em gameplay interativo.
@@ -156,7 +199,7 @@ Marcar uma etapa somente após cumprir seus critérios de conclusão e registrar
 
 - [x] Levantamento arquitetural, escopo e roadmap aprovados
 - [ ] 1. Fundação e reprodução compartilhada
-- [ ] 2. Comparação e Game Preview
+- [ ] 2. Comparação e Game Preview — implementação e regressões concluídas, validação manual pendente
 - [ ] 3. Timeline
 - [ ] 4. Âncoras direcionais
 - [ ] 5. Eventos sincronizados

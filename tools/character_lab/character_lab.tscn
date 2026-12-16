@@ -1,191 +1,386 @@
-[gd_scene load_steps=6 format=3 uid="uid://ctkjvar57gfbk"]
+[gd_scene load_steps=11 format=3 uid="uid://ctkjvar57gfbk"]
 
 [ext_resource type="PackedScene" uid="uid://ua6esb6vwds6" path="res://tools/character_lab/character_preview.tscn" id="1_dtc7m"]
 [ext_resource type="Script" uid="uid://dpb12r8f3bs5m" path="res://tools/character_lab/character_lab.gd" id="1_lvml8"]
 [ext_resource type="Texture2D" uid="uid://4ggq211b4w01" path="res://tools/character_lab/icons/previous.svg" id="3_8cus2"]
 [ext_resource type="Texture2D" uid="uid://t13gd0mh6lh6" path="res://tools/character_lab/icons/next.svg" id="4_w7ggj"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_lvml8"]
-content_margin_left = 8.0
+[ext_resource type="Script" path="res://tools/character_lab/preview_display.gd" id="5_display"]
+[ext_resource type="Script" path="res://tools/character_lab/preview_guides.gd" id="6_guides"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="7_player"]
+
+[sub_resource type="StyleBoxFlat" id="Panel"]
+bg_color = Color(0.085, 0.109, 0.16, 1)
+content_margin_left = 9.0
+content_margin_right = 9.0
 content_margin_top = 8.0
-content_margin_right = 8.0
 content_margin_bottom = 8.0
-bg_color = Color(0.14509805, 0.16862746, 0.21176471, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.27450982, 0.3137255, 0.3882353, 1)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="Surface"]
+bg_color = Color(0.045, 0.057, 0.084, 1)
+content_margin_left = 6.0
+content_margin_right = 6.0
+content_margin_top = 6.0
+content_margin_bottom = 6.0
+
+[sub_resource type="Theme" id="Theme"]
+default_font_size = 13
+PanelContainer/styles/panel = SubResource("Panel")
+VBoxContainer/constants/separation = 7
+HBoxContainer/constants/separation = 6
+Label/colors/font_color = Color(0.84, 0.89, 0.97, 1)
+Button/colors/font_pressed_color = Color(0.44, 0.81, 1, 1)
 
 [node name="CharacterLab" type="Node2D"]
 script = ExtResource("1_lvml8")
 
-[node name="World" type="Node2D" parent="."]
-
-[node name="CharacterPreview" parent="World" instance=ExtResource("1_dtc7m")]
-
-[node name="Camera2D" type="Camera2D" parent="World"]
-zoom = Vector2(0.65, 0.65)
-
 [node name="UI" type="CanvasLayer" parent="."]
 
 [node name="PanelContainer" type="PanelContainer" parent="UI"]
-custom_minimum_size = Vector2(230, 0)
-offset_left = 8.0
-offset_top = 8.0
-offset_right = 238.0
-offset_bottom = 274.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_lvml8")
-
-[node name="MarginContainer" type="MarginContainer" parent="UI/PanelContainer"]
-layout_mode = 2
-theme_override_constants/margin_left = 8
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 8
-theme_override_constants/margin_bottom = 8
-
-[node name="VBoxContainer" type="VBoxContainer" parent="UI/PanelContainer/MarginContainer"]
-layout_mode = 2
-theme_override_constants/separation = 5
-
-[node name="Title" type="Label" parent="UI/PanelContainer/MarginContainer/VBoxContainer"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 13
-text = "CHARACTER LAB"
-
-[node name="CharacterSelector" type="OptionButton" parent="UI/PanelContainer/MarginContainer/VBoxContainer"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 10
-
-[node name="AnimationSelector" type="OptionButton" parent="UI/PanelContainer/MarginContainer/VBoxContainer"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 10
-
-[node name="DirectionSelector" type="OptionButton" parent="UI/PanelContainer/MarginContainer/VBoxContainer"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 10
-
-[node name="FrameLabel" type="Label" parent="UI/PanelContainer/MarginContainer/VBoxContainer"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 10
-text = "Frame: 1 / 1"
-
-[node name="FrameSlider" type="HSlider" parent="UI/PanelContainer/MarginContainer/VBoxContainer"]
-layout_mode = 2
-max_value = 1.0
-
-[node name="FrameControls" type="HBoxContainer" parent="UI/PanelContainer/MarginContainer/VBoxContainer"]
-layout_mode = 2
-
-[node name="PreviousFrame" type="Button" parent="UI/PanelContainer/MarginContainer/VBoxContainer/FrameControls"]
-custom_minimum_size = Vector2(24, 24)
-layout_mode = 2
-theme_override_constants/icon_max_width = 48
-theme_override_font_sizes/font_size = 12
-icon = ExtResource("3_8cus2")
-icon_alignment = 1
-expand_icon = true
-
-[node name="NextFrame" type="Button" parent="UI/PanelContainer/MarginContainer/VBoxContainer/FrameControls"]
-texture_filter = 2
-custom_minimum_size = Vector2(24, 24)
-layout_mode = 2
-theme_override_constants/icon_max_width = 48
-theme_override_font_sizes/font_size = 12
-icon = ExtResource("4_w7ggj")
-icon_alignment = 1
-expand_icon = true
-
-[node name="PlayPauseButton" type="Button" parent="UI/PanelContainer/MarginContainer/VBoxContainer/FrameControls"]
-custom_minimum_size = Vector2(24, 24)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/icon_max_width = 48
-theme_override_font_sizes/font_size = 12
-icon_alignment = 1
-expand_icon = true
-
-[node name="LoopCheckBox" type="CheckBox" parent="UI/PanelContainer/MarginContainer/VBoxContainer/FrameControls"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 10
-button_pressed = true
-text = "Repetir"
-
-[node name="ZoomRow" type="HBoxContainer" parent="UI/PanelContainer/MarginContainer/VBoxContainer"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="ZoomLabel" type="Label" parent="UI/PanelContainer/MarginContainer/VBoxContainer/ZoomRow"]
-layout_mode = 2
-custom_minimum_size = Vector2(90, 0)
-theme_override_font_sizes/font_size = 10
-text = "Zoom: 0.65x"
-
-[node name="ZoomSlider" type="HSlider" parent="UI/PanelContainer/MarginContainer/VBoxContainer/ZoomRow"]
-layout_mode = 2
-custom_minimum_size = Vector2(100, 22)
-size_flags_horizontal = 3
-min_value = 0.3
-max_value = 2.0
-step = 0.05
-value = 0.6499999999999999
-
-[node name="SpeedRow" type="HBoxContainer" parent="UI/PanelContainer/MarginContainer/VBoxContainer"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="SpeedLabel" type="Label" parent="UI/PanelContainer/MarginContainer/VBoxContainer/SpeedRow"]
-layout_mode = 2
-custom_minimum_size = Vector2(90, 0)
-theme_override_font_sizes/font_size = 10
-text = "Velocidade: 1.00x"
-
-[node name="SpeedSlider" type="HSlider" parent="UI/PanelContainer/MarginContainer/VBoxContainer/SpeedRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-custom_minimum_size = Vector2(100, 22)
-min_value = 0.25
-max_value = 6.0
-step = 0.25
-value = 1.0
-
-[node name="Settings" type="HBoxContainer" parent="UI/PanelContainer/MarginContainer/VBoxContainer"]
-layout_mode = 2
-
-[node name="FPS" type="SpinBox" parent="UI/PanelContainer/MarginContainer/VBoxContainer/Settings"]
-layout_mode = 2
-min_value = 1.0
-max_value = 120.0
-value = 24.0
-suffix = "FPS"
-theme_override_font_sizes/font_size = 10
-
-[node name="Save" type="Button" parent="UI/PanelContainer/MarginContainer/VBoxContainer/Settings"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 10
-text = "Salvar"
-
-[node name="Discard" type="Button" parent="UI/PanelContainer/MarginContainer/VBoxContainer/Settings"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 10
-text = "Descartar"
-
-[node name="Status" type="Label" parent="UI/PanelContainer/MarginContainer/VBoxContainer"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 10
-autowrap_mode = 2
-
-[node name="BackgroundLayer" type="CanvasLayer" parent="."]
-layer = -1
-
-[node name="Background" type="ColorRect" parent="BackgroundLayer"]
+unique_name_in_owner = true
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.46618086, 0.4661808, 0.4661808, 1)
+theme = SubResource("Theme")
+theme_override_styles/panel = SubResource("Surface")
+
+[node name="Layout" type="VBoxContainer" parent="UI/PanelContainer"]
+unique_name_in_owner = true
+
+[node name="Modes" type="HBoxContainer" parent="UI/PanelContainer/Layout"]
+unique_name_in_owner = true
+alignment = 1
+
+[node name="Title" type="Label" parent="UI/PanelContainer/Layout/Modes"]
+unique_name_in_owner = true
+text = "Character Lab"
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+
+[node name="Edit" type="Button" parent="UI/PanelContainer/Layout/Modes"]
+unique_name_in_owner = true
+text = "Edit"
+toggle_mode = true
+
+[node name="Compare" type="Button" parent="UI/PanelContainer/Layout/Modes"]
+unique_name_in_owner = true
+text = "Compare"
+toggle_mode = true
+
+[node name="GamePreview" type="Button" parent="UI/PanelContainer/Layout/Modes"]
+unique_name_in_owner = true
+text = "Game Preview"
+toggle_mode = true
+
+[node name="Spacer" type="Control" parent="UI/PanelContainer/Layout/Modes"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+
+[node name="Workspace" type="HSplitContainer" parent="UI/PanelContainer/Layout"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+
+[node name="Selection" type="PanelContainer" parent="UI/PanelContainer/Layout/Workspace"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(146, 0)
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.18
+
+[node name="SelectorsScroll" type="ScrollContainer" parent="UI/PanelContainer/Layout/Workspace/Selection"]
+unique_name_in_owner = true
+horizontal_scroll_mode = 0
+
+[node name="Selectors" type="VBoxContainer" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+
+[node name="SlotTitle" type="Label" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+unique_name_in_owner = true
+text = "COMPARAÇÃO"
+theme_override_colors/font_color = Color(0.48, 0.75, 1, 1)
+
+[node name="Slots" type="OptionButton" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+unique_name_in_owner = true
+
+[node name="SlotActions" type="HBoxContainer" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+unique_name_in_owner = true
+
+[node name="AddSlot" type="Button" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors/SlotActions"]
+unique_name_in_owner = true
+text = "+ Adicionar"
+size_flags_horizontal = 3
+
+[node name="RemoveSlot" type="Button" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors/SlotActions"]
+unique_name_in_owner = true
+text = "−"
+tooltip_text = "Remover seleção"
+
+[node name="SelectionTitle" type="Label" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+unique_name_in_owner = true
+text = "PERSONAGEM"
+theme_override_colors/font_color = Color(0.48, 0.75, 1, 1)
+
+[node name="CharacterSelector" type="OptionButton" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+unique_name_in_owner = true
+fit_to_longest_item = false
+
+[node name="ActionTitle" type="Label" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+unique_name_in_owner = true
+text = "Animação"
+
+[node name="AnimationSelector" type="OptionButton" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+unique_name_in_owner = true
+fit_to_longest_item = false
+
+[node name="DirectionTitle" type="Label" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+unique_name_in_owner = true
+text = "Direção"
+
+[node name="DirectionSelector" type="OptionButton" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+unique_name_in_owner = true
+
+[node name="Separate" type="HSeparator" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+unique_name_in_owner = true
+
+[node name="FpsTitle" type="Label" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+unique_name_in_owner = true
+text = "FPS da animação"
+
+[node name="FPS" type="SpinBox" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+unique_name_in_owner = true
+min_value = 1.0
+max_value = 120.0
+value = 24.0
+
+[node name="Save" type="Button" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+unique_name_in_owner = true
+text = "Salvar"
+
+[node name="Discard" type="Button" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+unique_name_in_owner = true
+text = "Descartar"
+
+[node name="Status" type="Label" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+unique_name_in_owner = true
+text = ""
+autowrap_mode = 2
+
+[node name="MainSplit" type="HSplitContainer" parent="UI/PanelContainer/Layout/Workspace"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.82
+
+[node name="Center" type="VBoxContainer" parent="UI/PanelContainer/Layout/Workspace/MainSplit"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(260, 0)
+size_flags_stretch_ratio = 0.78
+
+[node name="Display" type="Control" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+clip_contents = true
+custom_minimum_size = Vector2(0, 80)
+script = ExtResource("5_display")
+camera_scene = ExtResource("7_player")
+
+[node name="Screen" type="SubViewportContainer" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Display"]
+unique_name_in_owner = true
+texture_filter = 1
+mouse_filter = 2
+
+[node name="World" type="SubViewport" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Display/Screen"]
+unique_name_in_owner = true
+size = Vector2i(320, 180)
+render_target_update_mode = 4
+transparent_bg = true
+canvas_item_default_texture_filter = 0
+
+[node name="Camera2D" type="Camera2D" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Display/Screen/World"]
+unique_name_in_owner = true
+
+[node name="CharacterPreview" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Display/Screen/World" instance=ExtResource("1_dtc7m")]
+unique_name_in_owner = true
+character_path = ""
+
+[node name="Guides" type="Control" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Display"]
+unique_name_in_owner = true
+show_behind_parent = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("6_guides")
+
+[node name="Transport" type="PanelContainer" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center"]
+unique_name_in_owner = true
+
+[node name="Playback" type="VBoxContainer" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport"]
+unique_name_in_owner = true
+
+[node name="FrameRow" type="HBoxContainer" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport/Playback"]
+unique_name_in_owner = true
+
+[node name="FrameLabel" type="Label" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport/Playback/FrameRow"]
+unique_name_in_owner = true
+text = "Frame: 1 / 1"
+custom_minimum_size = Vector2(118, 0)
+
+[node name="FrameSlider" type="HSlider" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport/Playback/FrameRow"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(100, 22)
+
+[node name="FrameControls" type="HBoxContainer" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport/Playback"]
+unique_name_in_owner = true
+alignment = 1
+
+[node name="PreviousFrame" type="Button" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport/Playback/FrameControls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(34, 28)
+expand_icon = true
+icon_alignment = 1
+tooltip_text = "Anterior"
+icon = ExtResource("3_8cus2")
+
+[node name="PlayPauseButton" type="Button" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport/Playback/FrameControls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(34, 28)
+expand_icon = true
+icon_alignment = 1
+tooltip_text = "Reproduzir"
+
+[node name="NextFrame" type="Button" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport/Playback/FrameControls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(34, 28)
+expand_icon = true
+icon_alignment = 1
+tooltip_text = "Próximo"
+icon = ExtResource("4_w7ggj")
+
+[node name="LoopCheckBox" type="CheckBox" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport/Playback/FrameControls"]
+unique_name_in_owner = true
+text = "Repetir"
+
+[node name="SpeedRow" type="HBoxContainer" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport/Playback"]
+unique_name_in_owner = true
+
+[node name="SpeedLabel" type="Label" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport/Playback/SpeedRow"]
+unique_name_in_owner = true
+text = ""
+custom_minimum_size = Vector2(118, 0)
+
+[node name="SpeedSlider" type="HSlider" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport/Playback/SpeedRow"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(100, 22)
+
+[node name="ZoomRow" type="HBoxContainer" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport/Playback"]
+unique_name_in_owner = true
+
+[node name="ZoomLabel" type="Label" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport/Playback/ZoomRow"]
+unique_name_in_owner = true
+mouse_filter = 1
+tooltip_text = "Roda para zoom · Arraste com o botão central para mover · Clique duplo central para recentralizar"
+text = ""
+custom_minimum_size = Vector2(118, 0)
+
+[node name="ZoomSlider" type="HSlider" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport/Playback/ZoomRow"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(100, 22)
+
+[node name="Inspector" type="PanelContainer" parent="UI/PanelContainer/Layout/Workspace/MainSplit"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(152, 0)
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.22
+
+[node name="PropertiesScroll" type="ScrollContainer" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector"]
+unique_name_in_owner = true
+horizontal_scroll_mode = 0
+
+[node name="Properties" type="VBoxContainer" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+
+[node name="InspectorTitle" type="Label" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties"]
+unique_name_in_owner = true
+text = "INSPECTOR"
+theme_override_colors/font_color = Color(0.48, 0.75, 1, 1)
+
+[node name="Info" type="Label" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties"]
+unique_name_in_owner = true
+text = ""
+autowrap_mode = 2
+
+[node name="EditSettings" type="VBoxContainer" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties"]
+unique_name_in_owner = true
+
+[node name="PositionXTitle" type="Label" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EditSettings"]
+unique_name_in_owner = true
+text = "Posição X (px)"
+autowrap_mode = 2
+
+[node name="PositionX" type="SpinBox" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EditSettings"]
+unique_name_in_owner = true
+min_value = -10000.0
+max_value = 10000.0
+
+[node name="GroundTitle" type="Label" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EditSettings"]
+unique_name_in_owner = true
+text = "Chão Y (px do centro)"
+autowrap_mode = 2
+
+[node name="Ground" type="SpinBox" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EditSettings"]
+unique_name_in_owner = true
+min_value = -10000.0
+max_value = 10000.0
+
+[node name="Line" type="HSeparator" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EditSettings"]
+unique_name_in_owner = true
+
+[node name="GuidesTitle" type="Label" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EditSettings"]
+unique_name_in_owner = true
+text = "VISUALIZAÇÃO"
+theme_override_colors/font_color = Color(0.48, 0.75, 1, 1)
+
+[node name="Grid" type="CheckBox" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EditSettings"]
+unique_name_in_owner = true
+text = "Grade"
+button_pressed = true
+
+[node name="FloorLine" type="CheckBox" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EditSettings"]
+unique_name_in_owner = true
+text = "Linha de chão"
+button_pressed = true
+
+[node name="Ruler" type="CheckBox" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EditSettings"]
+unique_name_in_owner = true
+text = "Régua (m / px)"
+button_pressed = true
+
+[node name="GameSettings" type="VBoxContainer" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties"]
+unique_name_in_owner = true
+
+[node name="GameInfo" type="Label" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/GameSettings"]
+unique_name_in_owner = true
+text = ""
+autowrap_mode = 2
+
+[node name="ScaleTitle" type="Label" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/GameSettings"]
+unique_name_in_owner = true
+text = "Apresentação"
+
+[node name="Presentation" type="OptionButton" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/GameSettings"]
+unique_name_in_owner = true
+fit_to_longest_item = false
+
+[node name="ScaleInfo" type="Label" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/GameSettings"]
+unique_name_in_owner = true
+text = ""
+autowrap_mode = 2

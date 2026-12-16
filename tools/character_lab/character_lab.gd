@@ -1,37 +1,44 @@
-
 extends Node2D
 
-@onready var character_preview: CharacterPreview = $World/CharacterPreview
-@onready var camera: Camera2D = $World/Camera2D
+@onready var character_preview: CharacterPreview = %CharacterPreview
+@onready var camera: Camera2D = %Camera2D
 
-@onready var character_selector: OptionButton = $UI/PanelContainer/MarginContainer/VBoxContainer/CharacterSelector
-@onready var animation_selector: OptionButton = $UI/PanelContainer/MarginContainer/VBoxContainer/AnimationSelector
-@onready var direction_selector: OptionButton = $UI/PanelContainer/MarginContainer/VBoxContainer/DirectionSelector
+@onready var character_selector: OptionButton = %CharacterSelector
+@onready var animation_selector: OptionButton = %AnimationSelector
+@onready var direction_selector: OptionButton = %DirectionSelector
 
-@onready var play_pause_button: Button = $UI/PanelContainer/MarginContainer/VBoxContainer/FrameControls/PlayPauseButton
+@onready var play_pause_button: Button = %PlayPauseButton
 
-@onready var frame_label: Label = $UI/PanelContainer/MarginContainer/VBoxContainer/FrameLabel
-@onready var frame_slider: HSlider = $UI/PanelContainer/MarginContainer/VBoxContainer/FrameSlider
+@onready var frame_label: Label = %FrameLabel
+@onready var frame_slider: HSlider = %FrameSlider
 
-@onready var previous_frame_button: Button = $UI/PanelContainer/MarginContainer/VBoxContainer/FrameControls/PreviousFrame
-@onready var next_frame_button: Button = $UI/PanelContainer/MarginContainer/VBoxContainer/FrameControls/NextFrame
+@onready var previous_frame_button: Button = %PreviousFrame
+@onready var next_frame_button: Button = %NextFrame
 
-@onready var zoom_label: Label = $UI/PanelContainer/MarginContainer/VBoxContainer/ZoomRow/ZoomLabel
-@onready var zoom_slider: HSlider = $UI/PanelContainer/MarginContainer/VBoxContainer/ZoomRow/ZoomSlider
+@onready var zoom_label: Label = %ZoomLabel
+@onready var zoom_slider: HSlider = %ZoomSlider
 
-@onready var speed_label: Label = $UI/PanelContainer/MarginContainer/VBoxContainer/SpeedRow/SpeedLabel
-@onready var speed_slider: HSlider = $UI/PanelContainer/MarginContainer/VBoxContainer/SpeedRow/SpeedSlider
-@onready var loop_checkbox: CheckBox = $UI/PanelContainer/MarginContainer/VBoxContainer/FrameControls/LoopCheckBox
+@onready var speed_label: Label = %SpeedLabel
+@onready var speed_slider: HSlider = %SpeedSlider
+@onready var loop_checkbox: CheckBox = %LoopCheckBox
 
-@onready var fps_input: SpinBox = $UI/PanelContainer/MarginContainer/VBoxContainer/Settings/FPS
-@onready var save_button: Button = $UI/PanelContainer/MarginContainer/VBoxContainer/Settings/Save
-@onready var discard_button: Button = $UI/PanelContainer/MarginContainer/VBoxContainer/Settings/Discard
-@onready var status: Label = $UI/PanelContainer/MarginContainer/VBoxContainer/Status
+@onready var fps_input: SpinBox = %FPS
+@onready var save_button: Button = %Save
+@onready var discard_button: Button = %Discard
+@onready var status: Label = %Status
 
 const ICON_PLAY: Texture2D = preload("res://tools/character_lab/icons/play.svg")
 const ICON_PAUSE: Texture2D = preload("res://tools/character_lab/icons/pause.svg")
 
-const CHARACTERS_PATH: String = "res://assets/characters"
+enum Mode { EDIT, COMPARE, GAME }
+
+@export_dir var characters_path := "res://assets/characters"
+@export_range(1, 1000) var pixels_per_meter := 45
+@export_range(1, 1000) var spacing := 160
+@onready var display = %Display
+@onready var guides = %Guides
+@onready var previews: Array[CharacterPreview] = [character_preview]
+var mode := Mode.EDIT
 
 const DIRECTIONS: Array[String] = [
 	"s", "se", "e", "ne", "n", "nw", "w", "sw"
@@ -41,10 +48,23 @@ var character_paths: Array[String] = []
 
 
 func _ready() -> void:
+	if get_tree().current_scene == self:
+		var window := get_window()
+		window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+		window.unresizable = false
+		window.min_size = Vector2i(620, 340)
+		if DisplayServer.get_name() != "headless":
+			window.mode = Window.MODE_MAXIMIZED
+	guides.density = pixels_per_meter
+	guides.previews = previews
+	for title in ["Actual Size", "Integer Scale", "Fit to Viewport"]:
+		%Presentation.add_item(title)
+	%Presentation.select(display.presentation)
 	_connect_signals()
 	_configure_controls()
 	_load_character_list()
 	_update_frame_controls()
+	_set_mode(Mode.EDIT)
 
 
 func _process(_delta: float) -> void:
@@ -52,6 +72,18 @@ func _process(_delta: float) -> void:
 
 
 func _connect_signals() -> void:
+	%Edit.pressed.connect(_set_mode.bind(Mode.EDIT))
+	%Compare.pressed.connect(_set_mode.bind(Mode.COMPARE))
+	%GamePreview.pressed.connect(_set_mode.bind(Mode.GAME))
+	%Slots.item_selected.connect(_select_slot)
+	%AddSlot.pressed.connect(_add_slot)
+	%RemoveSlot.pressed.connect(_remove_slot)
+	%Presentation.item_selected.connect(_present)
+	%Ground.value_changed.connect(_set_ground)
+	%PositionX.value_changed.connect(_move_slot)
+	for toggle in [%Grid, %FloorLine, %Ruler]:
+		toggle.toggled.connect(func(_enabled: bool): guides.queue_redraw())
+	display.gui_input.connect(_pick_slot)
 	character_selector.item_selected.connect(_on_character_selected)
 	animation_selector.item_selected.connect(_on_animation_selected)
 	direction_selector.item_selected.connect(_on_direction_selected)
@@ -72,9 +104,10 @@ func _connect_signals() -> void:
 
 func _configure_controls() -> void:
 	zoom_slider.min_value = 0.3
-	zoom_slider.max_value = 2.0
+	zoom_slider.max_value = 12.0
+	zoom_slider.exp_edit = true
 	zoom_slider.step = 0.05
-	zoom_slider.set_value_no_signal(0.65)
+	zoom_slider.set_value_no_signal(clampf(roundf(get_viewport_rect().size.y / 280.0), 1.0, 6.0))
 
 	speed_slider.min_value = 0.25
 	speed_slider.max_value = 6.0
@@ -91,7 +124,7 @@ func _load_character_list() -> void:
 	character_selector.clear()
 	character_paths.clear()
 
-	var directory: DirAccess = DirAccess.open(CHARACTERS_PATH)
+	var directory: DirAccess = DirAccess.open(characters_path)
 
 	if directory == null:
 		push_error("Character Lab: pasta de personagens não encontrada.")
@@ -103,7 +136,7 @@ func _load_character_list() -> void:
 
 	while folder_name != "":
 		if directory.current_is_dir() and not folder_name.begins_with("."):
-			var path: String = CHARACTERS_PATH.path_join(folder_name)
+			var path: String = characters_path.path_join(folder_name)
 
 			character_paths.append(path)
 			character_selector.add_item(folder_name.capitalize())
@@ -123,6 +156,8 @@ func _select_character(index: int) -> void:
 
 	if character_preview.character_path != character_paths[index]:
 		character_preview.load_character(character_paths[index])
+		_adopt_working_copy()
+	_refresh_slots()
 	_update_animation_selector()
 	_apply_playback_settings()
 	_update_play_pause_button()
@@ -293,6 +328,7 @@ func _on_frame_slider_changed(value: float) -> void:
 
 func _on_zoom_changed(value: float) -> void:
 	camera.zoom = Vector2.ONE * value
+	display.refresh()
 	zoom_label.text = "Zoom: %.2fx" % value
 
 
@@ -303,15 +339,20 @@ func _on_speed_changed(value: float) -> void:
 
 func _on_loop_toggled(enabled: bool) -> void:
 	character_preview.set_loop_enabled(enabled)
-	_edit_settings()
+	if mode == Mode.EDIT:
+		_edit_settings()
 
 
 func _on_fps_changed(_value: float) -> void:
-	_edit_settings()
+	if mode == Mode.EDIT:
+		_edit_settings()
+	else:
+		character_preview.player.set_fps(fps_input.value)
 
 
 func _edit_settings() -> void:
 	character_preview.edit_settings(fps_input.value, loop_checkbox.button_pressed)
+	_share_changes()
 	_update_save_controls()
 
 
@@ -324,6 +365,7 @@ func _apply_playback_settings() -> void:
 
 func _update_save_controls() -> void:
 	var pending := character_preview.dirty
+	%RemoveSlot.disabled = pending or previews.size() < 2
 	save_button.disabled = not pending
 	discard_button.disabled = not pending
 	character_selector.disabled = pending
@@ -334,12 +376,157 @@ func _update_save_controls() -> void:
 
 func _save() -> void:
 	var result := character_preview.save_changes()
+	_share_changes()
 	_update_save_controls()
 	status.text = "Configuração salva." if result == OK else error_string(result)
 
 
 func _discard() -> void:
 	character_preview.discard_changes()
+	_share_changes(true)
+	_refresh_slots()
 	_apply_playback_settings()
 	_update_play_pause_button()
 	_update_frame_controls()
+
+
+func _set_mode(next: Mode) -> void:
+	if not display.show_game(next == Mode.GAME):
+		status.text = "Câmera do jogo indisponível."
+		next = mode
+	if next == Mode.EDIT and mode != Mode.EDIT:
+		character_preview.restore_action_settings()
+		_apply_playback_settings()
+	mode = next
+	%FpsTitle.text = "FPS da animação" if mode == Mode.EDIT else "FPS do preview"
+	loop_checkbox.tooltip_text = "Salvar com a ação" if mode == Mode.EDIT else "Somente neste preview"
+	%Edit.set_pressed_no_signal(mode == Mode.EDIT)
+	%Compare.set_pressed_no_signal(mode == Mode.COMPARE)
+	%GamePreview.set_pressed_no_signal(mode == Mode.GAME)
+	%GameSettings.visible = mode == Mode.GAME
+	%EditSettings.visible = mode != Mode.GAME
+	%ZoomRow.visible = mode != Mode.GAME
+	%SlotActions.visible = mode == Mode.COMPARE
+	%Slots.visible = mode != Mode.EDIT
+	%SlotTitle.visible = mode != Mode.EDIT
+	%PositionX.visible = mode == Mode.COMPARE
+	%PositionXTitle.visible = mode == Mode.COMPARE
+	%InspectorTitle.text = "GAME PREVIEW" if mode == Mode.GAME else "INSPECTOR"
+	_refresh_slots()
+
+
+func _present(index: int) -> void:
+	display.presentation = index
+	display.pan = Vector2.ZERO
+	display.refresh()
+
+
+func _refresh_slots() -> void:
+	%Slots.clear()
+	for i in previews.size():
+		var item := previews[i]
+		item.visible = mode != Mode.EDIT or item == character_preview
+		%Slots.add_item("%s · %s" % [String.chr(65 + i), item.character_path.get_file().capitalize()])
+	%Slots.select(previews.find(character_preview))
+	%Ground.set_value_no_signal(-character_preview.sprite.position.y)
+	%PositionX.set_value_no_signal(character_preview.position.x)
+	%Info.text = "%s\n%d px/m" % [character_preview.character_path.get_file().capitalize(), pixels_per_meter]
+	camera.position.x = character_preview.position.x if mode == Mode.EDIT else 0.0
+	guides.compare = mode == Mode.COMPARE
+	guides.active = character_preview
+	guides.queue_redraw()
+
+
+func _select_slot(index: int) -> void:
+	character_preview.player.finished.disconnect(_update_play_pause_button)
+	character_preview = previews[index]
+	character_preview.player.finished.connect(_update_play_pause_button)
+	character_selector.select(character_paths.find(character_preview.character_path))
+	speed_slider.set_value_no_signal(character_preview.sprite.speed_scale)
+	_on_speed_changed(speed_slider.value)
+	_update_animation_selector()
+	_apply_playback_settings()
+	_update_play_pause_button()
+	_update_frame_controls()
+	_refresh_slots()
+
+
+func _add_slot() -> void:
+	var item: CharacterPreview = preload("res://tools/character_lab/character_preview.tscn").instantiate()
+	item.character_path = character_preview.character_path
+	%World.add_child(item)
+	var rightmost := previews[0].position.x
+	for preview in previews:
+		rightmost = maxf(rightmost, preview.position.x)
+		preview.position.x -= spacing * 0.5
+	item.position.x = rightmost + spacing * 0.5
+	previews.append(item)
+	_select_slot(previews.size() - 1)
+	_adopt_working_copy()
+	_apply_playback_settings()
+	_refresh_slots()
+
+
+func _remove_slot() -> void:
+	if previews.size() <= 1 or character_preview.dirty:
+		return
+	var removed := character_preview
+	previews.erase(removed)
+	if previews.size() == 1:
+		previews[0].position.x = 0
+	_select_slot(0)
+	removed.queue_free()
+
+
+func _pick_slot(event: InputEvent) -> void:
+	if mode != Mode.COMPARE or not event is InputEventMouseButton:
+		return
+	if not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
+		return
+	var point: Vector2 = %World.canvas_transform.affine_inverse() * event.position
+	var best := -1
+	var distance := INF
+	for i in previews.size():
+		var sprite := previews[i].sprite
+		var local := sprite.to_local(point)
+		if previews[i].get_frame_count() == 0:
+			continue
+		var texture := sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
+		var bounds := Rect2(-texture.get_size() * 0.5, texture.get_size())
+		if bounds.has_point(local) and local.length_squared() < distance:
+			best = i
+			distance = local.length_squared()
+	if best >= 0:
+		_select_slot(best)
+
+
+func _move_slot(value: float) -> void:
+	character_preview.position.x = value
+	guides.queue_redraw()
+
+
+func _set_ground(value: float) -> void:
+	character_preview.edit_ground(value)
+	_share_changes()
+	_update_save_controls()
+
+
+func _adopt_working_copy() -> void:
+	for other in previews:
+		if other != character_preview and other.character_path == character_preview.character_path:
+			character_preview.config = other.config
+			character_preview.dirty = other.dirty
+			character_preview.sprite.position.y = -other.config.ground_y
+			character_preview.set_animation(character_preview.current_action, character_preview.current_direction)
+			return
+
+
+func _share_changes(restore: bool = false) -> void:
+	for item in previews:
+		if item == character_preview or item.character_path != character_preview.character_path:
+			continue
+		item.config = character_preview.config
+		item.dirty = character_preview.dirty
+		item.sprite.position.y = -item.config.ground_y
+		if restore:
+			item.restore_action_settings()

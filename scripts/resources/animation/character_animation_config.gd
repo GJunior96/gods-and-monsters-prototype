@@ -3,6 +3,9 @@ class_name CharacterAnimationConfig
 
 @export_group("Character")
 @export var character_id: StringName = &""
+## Distância vertical do centro do sprite até o chão, em pixels do mundo.
+## Sem calibração, o Lab estima a origem uma vez na pose inicial.
+@export var ground_y: float = INF
 
 @export_group("Animations")
 @export var animations: Array[AnimationConfig] = []

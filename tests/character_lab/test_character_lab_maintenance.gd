@@ -27,7 +27,7 @@ class TestPreview extends CharacterPreview:
 func _ready() -> void:
 	var scene := preload("res://tools/character_lab/character_lab.tscn").instantiate()
 	scene.set_script(TestLab)
-	scene.get_node("World/CharacterPreview").set_script(TestPreview)
+	scene.get_node("%CharacterPreview").set_script(TestPreview)
 	add_child(scene)
 	var lab := scene as TestLab
 	test_order(lab.character_preview)

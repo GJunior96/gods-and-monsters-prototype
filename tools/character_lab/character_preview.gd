@@ -15,6 +15,7 @@ signal animation_changed(action: String, direction: String)
 var config := CharacterAnimationConfig.new()
 var config_path := ""
 var dirty := false
+var _initial_ground := 0.0
 
 const DIRECTIONS := ["s", "se", "e", "ne", "n", "nw", "w", "sw"]
 
@@ -24,7 +25,8 @@ var current_action: String = ""
 var current_direction: String = "s"
 
 func _ready() -> void:
-	load_character(character_path)
+	if not character_path.is_empty():
+		load_character(character_path)
 
 func _process(delta: float) -> void:
 	player.advance(delta)
@@ -32,6 +34,7 @@ func _process(delta: float) -> void:
 
 func load_character(path: String) -> void:
 	character_path = path
+	_initial_ground = 0.0
 	config_path = path.path_join("config").path_join(path.get_file() + "_animations.tres")
 	_load_config()
 	sprite.stop()
@@ -63,6 +66,14 @@ func load_character(path: String) -> void:
 	if not actions.is_empty():
 		var first_action := "idle" if actions.has("idle") else actions[0]
 		set_animation(first_action, "s")
+		if not is_finite(config.ground_y) and get_frame_count() > 0:
+			var texture := sprite.sprite_frames.get_frame_texture(sprite.animation, 0)
+			var image := texture.get_image()
+			if image != null and not image.is_empty():
+				var bounds := image.get_used_rect()
+				if bounds.has_area():
+					_initial_ground = bounds.end.y - image.get_height() * 0.5
+		_apply_ground()
 
 	animations_loaded.emit()
 
@@ -182,6 +193,14 @@ func set_playback_speed(speed: float) -> void:
 	player.set_speed(speed)
 
 
+func restore_action_settings() -> void:
+	if get_frame_count() == 0:
+		return
+	var action := config.get_animation(current_action)
+	player.set_fps(action.base_fps if action else sprite.sprite_frames.get_animation_speed(sprite.animation))
+	player.set_loop(action.loop if action else sprite.sprite_frames.get_animation_loop(sprite.animation))
+
+
 func set_loop_enabled(enabled: bool) -> void:
 	if get_frame_count() > 0:
 		player.set_loop(enabled)
@@ -189,6 +208,7 @@ func set_loop_enabled(enabled: bool) -> void:
 
 func _load_config() -> void:
 	dirty = false
+	sprite.position.y = 0.0
 	config = CharacterAnimationConfig.new()
 	config.character_id = character_path.get_file()
 	if not FileAccess.file_exists(config_path):
@@ -199,6 +219,20 @@ func _load_config() -> void:
 		config_path = ""
 		return
 	config = saved.duplicate_deep(Resource.DEEP_DUPLICATE_INTERNAL) as CharacterAnimationConfig
+
+
+func _apply_ground() -> void:
+	if not is_finite(config.ground_y):
+		config.ground_y = _initial_ground
+	sprite.position.y = -config.ground_y
+
+
+func edit_ground(value: float) -> void:
+	if config_path.is_empty():
+		return
+	config.ground_y = value
+	sprite.position.y = -value
+	dirty = true
 
 
 func edit_settings(fps: float, loop: bool) -> void:
@@ -223,6 +257,7 @@ func edit_settings(fps: float, loop: bool) -> void:
 
 func discard_changes() -> void:
 	_load_config()
+	_apply_ground()
 	set_animation(current_action, current_direction)
 
 
