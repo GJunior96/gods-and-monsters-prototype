@@ -4,6 +4,14 @@ signal segments_changed
 signal navigated
 signal anchor_picked(anchor_name: StringName)
 signal segment_picked
+signal event_picked(index: int)
+
+var _events: Array[AnimationEvent] = []
+var selected_event := -1
+var _event_row := false
+var _flashes: Dictionary = {}
+var _markers: Dictionary = {}
+var _last_fire := -1
 
 const RULER_HEIGHT := 25.0
 const MIN_FRAME_WIDTH := 7.0
@@ -24,6 +32,7 @@ var _previous_frame := -1
 
 
 func _ready() -> void:
+	%EventTrack.toggled.connect(func(_on: bool): _expand_tracks(%AnchorTracks.button_pressed))
 	%AnchorTracks.toggled.connect(_expand_tracks)
 	%TimeScroll.get_h_scroll_bar().value_changed.connect(func(_x: float): queue_redraw())
 	for title in ["Original", "Configurada"]:
@@ -190,6 +199,7 @@ func _process(_delta: float) -> void:
 
 
 func _sync() -> void:
+	_update_flash()
 	var player := preview.player
 	var frame := player.source_frame()
 	if selected:
@@ -222,12 +232,50 @@ func set_anchor_tracks(names: Array[StringName], active: StringName) -> void:
 		_reveal_track.call_deferred()
 
 
+func set_events(events: Array[AnimationEvent], index: int) -> void:
+	_events.assign(events)
+	_markers.clear()
+	_flashes.clear()
+	_last_fire = -1
+	for i in _events.size():
+		var event := _events[i]
+		if event:
+			if not _markers.has(event.trigger_frame):
+				_markers[event.trigger_frame] = []
+			_markers[event.trigger_frame].append(i)
+	selected_event = index
+	%EventTrack.visible = not _markers.is_empty()
+	_expand_tracks(%AnchorTracks.button_pressed)
+
+
+func _update_flash() -> void:
+	if not _event_row:
+		return
+	var now := Time.get_ticks_msec()
+	if preview.event_count != _last_fire:
+		_last_fire = preview.event_count
+		_flashes.clear()
+		for entry in preview.event_history:
+			if entry.action == StringName(preview.current_action) and entry.direction == preview.current_direction:
+				if entry.preview_ms + 350 > now:
+					_flashes[entry.frame] = entry.preview_ms + 350
+		queue_redraw()
+	for frame in _flashes.keys():
+		if now >= _flashes[frame]:
+			_flashes.erase(frame)
+			queue_redraw()
+
+
+func _anchor_top() -> float:
+	return TRACK_TOP + (KEY_ROW if _event_row else 0.0)
+
+
 func _reveal_track() -> void:
 	var row := _tracks.find(_highlight)
 	if row < 0 or _gutter == 0:
 		return
 	var scroll := %TimeScroll as ScrollContainer
-	var y := TRACK_TOP + row * KEY_ROW
+	var y := _anchor_top() + row * KEY_ROW
 	var height := scroll.size.y - scroll.get_h_scroll_bar().size.y
 	if y < scroll.scroll_vertical:
 		scroll.scroll_vertical = int(y)
@@ -241,7 +289,8 @@ func highlight_anchor(id: StringName) -> void:
 
 
 func _expand_tracks(expanded: bool) -> void:
-	var rows := _tracks.size() if expanded else 0
+	_event_row = not _markers.is_empty() and %EventTrack.button_pressed
+	var rows := (_tracks.size() if expanded else 0) + int(_event_row)
 	_gutter = 110.0 if rows else 0.0
 	custom_minimum_size = Vector2(_count * MIN_FRAME_WIDTH + _gutter, TRACK_TOP + rows * KEY_ROW)
 	# Reservar uma linha completa mesmo com a barra de rolagem horizontal.
@@ -258,7 +307,16 @@ func _gui_input(event: InputEvent) -> void:
 	var frame := clampi(floori((event.position.x - _gutter) / cell) + 1, 1, _count)
 	var label: bool = event.position.x < _gutter + %TimeScroll.scroll_horizontal and _gutter > 0
 	if _gutter > 0 and event.position.y >= TRACK_TOP:
-		var row := floori((event.position.y - TRACK_TOP) / KEY_ROW)
+		if _event_row and event.position.y < _anchor_top():
+			if not label and editable:
+				var matches: Array = _markers.get(frame, [])
+				if not matches.is_empty():
+					var index := (matches.find(selected_event) + 1) % matches.size()
+					event_picked.emit(matches[index])
+			return
+		if not %AnchorTracks.button_pressed:
+			return
+		var row := floori((event.position.y - _anchor_top()) / KEY_ROW)
 		if row < _tracks.size() and editable:
 			if not label:
 				preview.player.seek(frame)
@@ -317,13 +375,20 @@ func _draw() -> void:
 		draw_string(font, rect.position + Vector2(0, rect.size.y * 0.5 + 4), text,
 			HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 12)
 	if _gutter > 0:
-		_draw_keys(cell)
+		if _event_row:
+			_draw_events(cell)
+		if %AnchorTracks.button_pressed:
+			_draw_keys(cell)
 	var head := _gutter + (preview.player.source_frame() - 0.5) * cell
 	draw_line(Vector2(head, 0), Vector2(head, size.y), Color("75d8ff"), 2.0)
 	if _gutter > 0:
 		var left := float(%TimeScroll.scroll_horizontal)
 		draw_rect(Rect2(left, 0, _gutter, size.y), Color("151f31"))
 		draw_string(font, Vector2(left + 6, 46), "Segmentos", HORIZONTAL_ALIGNMENT_LEFT, 98, 12, muted)
+		if _event_row:
+			draw_string(font, Vector2(left + 6, TRACK_TOP + 16), "Eventos", HORIZONTAL_ALIGNMENT_LEFT, 98, 12, Color("ff9988"))
+		if not %AnchorTracks.button_pressed:
+			return
 		for row in _tracks.size():
 			var tint := Color("ffce64") if _highlight == _tracks[row] else muted
 			draw_string(font, Vector2(left + 6, TRACK_TOP + KEY_ROW * row + 16),
@@ -335,7 +400,7 @@ func _draw_keys(cell: float) -> void:
 	if not action:
 		return
 	for row in _tracks.size():
-		var y := TRACK_TOP + row * KEY_ROW
+		var y := _anchor_top() + row * KEY_ROW
 		if _tracks[row] == _highlight:
 			draw_rect(Rect2(0, y, size.x, KEY_ROW), Color("233757"))
 		draw_line(Vector2(0, y), Vector2(size.x, y), Color("34415a"))
@@ -345,9 +410,41 @@ func _draw_keys(cell: float) -> void:
 		var row := _tracks.find(key.anchor_name)
 		if row < 0:
 			continue
-		var center := Vector2(_gutter + (key.frame - 0.5) * cell, TRACK_TOP + (row + 0.5) * KEY_ROW)
+		var center := Vector2(_gutter + (key.frame - 0.5) * cell, _anchor_top() + (row + 0.5) * KEY_ROW)
 		var diamond := PackedVector2Array()
 		for axis in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
 			diamond.append(center + axis * 5)
 		var active := key.anchor_name == _highlight and key.frame == preview.player.source_frame()
 		draw_colored_polygon(diamond, Color.WHITE if active else Color("ffce64"))
+
+
+func _get_tooltip(at_position: Vector2) -> String:
+	if not _event_row or _count == 0 or at_position.y < TRACK_TOP or at_position.y >= _anchor_top():
+		return ""
+	var frame := floori((at_position.x - _gutter) * _count / (size.x - _gutter)) + 1
+	var names := PackedStringArray()
+	for i in _markers.get(frame, []):
+		names.append("%d · %s" % [frame, _events[i].event_name])
+	return "\n".join(names)
+
+
+func _draw_events(cell: float) -> void:
+	draw_rect(Rect2(0, TRACK_TOP, size.x, KEY_ROW), Color("202637"))
+	for frame: int in _markers:
+		var indices: Array = _markers[frame]
+		var x := _gutter + (frame - 0.5) * cell
+		var tint := Color("68768c")
+		for i in indices:
+			if _events[i].enabled:
+				tint = Color("ff907c")
+				break
+		if _flashes.has(frame):
+			tint = Color("82faae")
+		if indices.has(selected_event):
+			draw_circle(Vector2(x, TRACK_TOP + 11), 9, Color("586685"))
+		var y := TRACK_TOP + 5
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(x - 5, y), Vector2(x + 5, y), Vector2(x, y + 12)
+		]), tint)
+		if indices.size() > 1:
+			draw_line(Vector2(x - 4, y + 15), Vector2(x + 4, y + 15), tint, 2)

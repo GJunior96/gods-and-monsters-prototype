@@ -12,7 +12,9 @@ enum EventType {
 enum RepeatPolicy {
 	EVERY_PASS,
 	FIRST_PASS_ONLY,
-	LAST_PASS_ONLY
+	LAST_PASS_ONLY,
+	ONCE_PER_CYCLE,
+	ONCE_PER_PLAYBACK
 }
 
 @export_group("Event")
@@ -20,6 +22,8 @@ enum RepeatPolicy {
 @export var event_type: EventType = EventType.SPAWN_EFFECT
 @export_range(1, 10000, 1) var trigger_frame: int = 1
 @export var repeat_policy: RepeatPolicy = RepeatPolicy.EVERY_PASS
+@export var enabled := true
+@export var parameters: Dictionary = {}
 
 @export_group("Effect")
 @export var effect_scene: PackedScene
@@ -33,6 +37,12 @@ enum RepeatPolicy {
 
 @export_group("Gameplay")
 @export var signal_name: StringName = &""
+
+## A emissão não exige que a cena, o áudio ou o consumidor já estejam definidos.
+func can_emit(frame_count: int) -> bool:
+	return enabled and not String(event_name).strip_edges().is_empty() \
+		and trigger_frame >= 1 and trigger_frame <= frame_count
+
 
 func is_valid() -> bool:
 	if trigger_frame < 1:

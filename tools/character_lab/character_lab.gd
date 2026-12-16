@@ -74,6 +74,9 @@ func _process(_delta: float) -> void:
 
 
 func _connect_signals() -> void:
+	%EventEditor.events_changed.connect(_on_events_changed)
+	%EventEditor.navigated.connect(_update_play_pause_button)
+	%EventLogToggle.toggled.connect(_toggle_history)
 	%AnchorEditor.anchors_changed.connect(_on_anchors_changed)
 	%AnchorEditor.paused.connect(_update_play_pause_button)
 	get_viewport().size_changed.connect(_fit_playback_bar)
@@ -296,6 +299,7 @@ func _update_play_pause_button() -> void:
 func _update_frame_controls() -> void:
 	%Timeline.bind_preview(character_preview, mode == Mode.EDIT)
 	%AnchorEditor.bind_preview(character_preview, mode == Mode.EDIT, mode == Mode.GAME)
+	%EventEditor.bind_preview(character_preview, mode == Mode.EDIT)
 	var total: int = character_preview.get_frame_count()
 
 	frame_slider.min_value = 0
@@ -385,6 +389,9 @@ func _update_save_controls() -> void:
 
 
 func _save() -> void:
+	if %EventInspector.visible and not %EventWarning.text.is_empty():
+		status.text = "Corrija o evento antes de salvar."
+		return
 	var result := character_preview.save_changes()
 	_share_changes()
 	_update_save_controls()
@@ -423,15 +430,37 @@ func _set_mode(next: Mode) -> void:
 	%PositionXTitle.visible = mode == Mode.COMPARE
 	%InspectorTitle.text = "GAME PREVIEW" if mode == Mode.GAME else "INSPECTOR"
 	%TimelineToggle.visible = mode != Mode.COMPARE
-	_toggle_timeline(%TimelineToggle.button_pressed)
+	_update_bottom_panel()
+	_update_frame_controls()
 	_refresh_slots()
 
 
 func _toggle_timeline(enabled: bool) -> void:
-	%TimelinePanel.visible = enabled and mode != Mode.COMPARE
+	if enabled:
+		%EventLogToggle.set_pressed_no_signal(false)
+	_update_bottom_panel()
+
+
+func _toggle_history(enabled: bool) -> void:
+	if enabled:
+		%TimelineToggle.set_pressed_no_signal(false)
+	_update_bottom_panel()
+
+
+func _update_bottom_panel() -> void:
+	%EventLog.visible = %EventLogToggle.button_pressed
+	%TimelineLayout.visible = %TimelineToggle.button_pressed and mode != Mode.COMPARE
+	%TimelinePanel.visible = %TimelineLayout.visible or %EventLog.visible
 	_fit_playback_bar()
-	%Timeline.bind_preview(character_preview, mode == Mode.EDIT)
-	%AnchorEditor.bind_preview(character_preview, mode == Mode.EDIT, mode == Mode.GAME)
+
+
+func _on_events_changed() -> void:
+	_share_changes()
+	for item in previews:
+		if item != character_preview and item.config == character_preview.config:
+			item.player.refresh_events(item.config.get_animation(item.current_action))
+	_update_save_controls()
+	_update_play_pause_button()
 
 
 func _on_anchors_changed() -> void:

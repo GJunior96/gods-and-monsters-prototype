@@ -16,6 +16,9 @@ var config := CharacterAnimationConfig.new()
 var config_path := ""
 var dirty := false
 var _initial_ground := 0.0
+const HISTORY_LIMIT := 100
+var event_history: Array[Dictionary] = []
+var event_count := 0
 
 const DIRECTIONS := ["s", "se", "e", "ne", "n", "nw", "w", "sw"]
 
@@ -25,6 +28,7 @@ var current_action: String = ""
 var current_direction: String = "s"
 
 func _ready() -> void:
+	player.event_triggered.connect(_record_event)
 	if not character_path.is_empty():
 		load_character(character_path)
 
@@ -33,6 +37,7 @@ func _process(delta: float) -> void:
 
 
 func load_character(path: String) -> void:
+	clear_history()
 	character_path = path
 	_initial_ground = 0.0
 	config_path = path.path_join("config").path_join(path.get_file() + "_animations.tres")
@@ -249,6 +254,29 @@ func _working_action() -> AnimationConfig:
 		action = action.duplicate() as AnimationConfig
 		config.animations[index] = action
 	return action
+
+
+func _record_event(context: Dictionary) -> void:
+	event_count += 1
+	var entry := context.duplicate()
+	entry["preview_ms"] = Time.get_ticks_msec()
+	if event_history.size() >= HISTORY_LIMIT:
+		event_history.pop_front()
+	event_history.append(entry)
+
+
+func clear_history() -> void:
+	event_count = 0
+	event_history.clear()
+
+
+func replace_events(events: Array[AnimationEvent]) -> void:
+	if current_action.is_empty() or config_path.is_empty():
+		return
+	var action := _working_action()
+	action.events = events
+	player.refresh_events(action)
+	dirty = true
 
 
 func replace_anchors(anchors: Array[AnimationAnchor]) -> void:

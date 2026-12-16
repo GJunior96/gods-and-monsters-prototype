@@ -2,6 +2,7 @@ class_name CharacterAnimationPlayer
 extends RefCounted
 
 signal finished
+signal event_triggered(context: Dictionary)
 
 # Um intervalo por segmento, independentemente da quantidade de passagens.
 class Span:
@@ -42,7 +43,7 @@ class Span:
 	func time_at(frame_distance: float, fps: float) -> float:
 		if frame_distance <= 0.0:
 			return start_time
-		# Busca inversa apenas na navegação, usando a mesma curva da reprodução.
+		# Busca inversa na navegação e nos gatilhos, usando a mesma curva da reprodução.
 		var low := 0.0
 		var high := duration
 		for i in 52:
@@ -66,6 +67,13 @@ var pass_count := 1
 var instant_speed := 1.0
 var timeline_error := ""
 
+var cycle := 1
+var _events: Dictionary = {}
+var _event_frames: Array[int] = []
+var _played: Dictionary = {}
+var _in_cycle: Dictionary = {}
+var _initial_pending := true
+
 var _sprite: AnimatedSprite2D
 var _spans: Array[Span] = []
 var _config: AnimationConfig
@@ -84,8 +92,9 @@ func _init(sprite: AnimatedSprite2D) -> void:
 func start(animation: StringName, config: AnimationConfig = null, direction: String = "s") -> void:
 	_sprite.play(animation)
 	_count = _sprite.sprite_frames.get_frame_count(animation)
-	_config = config
 	_direction = direction
+	_reset_emission()
+	refresh_events(config)
 	refresh_anchors(config)
 	_ended = false
 	elapsed = 0.0
@@ -128,22 +137,139 @@ func cycle_duration() -> float:
 	return effective_duration if configured else original_duration
 
 
+func refresh_events(config: AnimationConfig) -> void:
+	_config = config
+	_events.clear()
+	_event_frames.clear()
+	if not config:
+		return
+	var registered := {}
+	for event in config.events:
+		if not event or not event.can_emit(_count) or registered.has(event.event_name):
+			continue
+		registered[event.event_name] = true
+		if not _events.has(event.trigger_frame):
+			_event_frames.append(event.trigger_frame)
+			_events[event.trigger_frame] = []
+		_events[event.trigger_frame].append(event)
+	_event_frames.sort()
+
+
+func _reset_emission() -> void:
+	cycle = 1
+	_played.clear()
+	_in_cycle.clear()
+	_initial_pending = true
+
+
 func advance(delta: float) -> void:
-	if not _sprite.is_playing() or _count == 0:
+	if not _sprite.is_playing() or _count == 0 or delta <= 0.0:
 		return
 	var duration := cycle_duration()
-	elapsed += delta * _sprite.speed_scale
-	if elapsed + 1e-10 >= duration:
-		if loop:
-			elapsed = fmod(elapsed, duration) if elapsed >= duration else 0.0
-		else:
-			elapsed = duration
-			_ended = true
-			_present()
-			_sprite.pause()
-			finished.emit()
-			return
+	var target := elapsed + delta * _sprite.speed_scale
+	var wraps := floori((target + 1e-10) / duration) if loop else 0
+	if _event_frames.is_empty():
+		cycle += wraps
+		if wraps:
+			_in_cycle.clear()
+		_initial_pending = false
+	else:
+		for i in wraps:
+			_cross_events(duration)
+			cycle += 1
+			_in_cycle.clear()
+			_initial_pending = true
+			elapsed = 0.0
+	target = clampf(target - wraps * duration, 0.0, duration)
+	if not _event_frames.is_empty():
+		_cross_events(target)
+	elapsed = target
+	if not loop and elapsed + 1e-10 >= duration:
+		elapsed = duration
+		_ended = true
+		_present()
+		_sprite.pause()
+		finished.emit()
+		return
 	_present()
+
+
+# Cada intervalo inclui a chegada e exclui a saída, exceto ao entrar em um ciclo.
+func _cross_events(target: float) -> void:
+	var start := -1.0 if _initial_pending else elapsed
+	_initial_pending = false
+	var base_frame := 1
+	var base_time := 0.0
+	if configured:
+		for index in _spans.size():
+			var span := _spans[index]
+			var segment := span.segment
+			_cross_linear(start, target, base_frame, segment.start_frame - 1, base_time)
+			if target + 1e-10 < span.start_time:
+				return
+			base_time = span.start_time + span.duration
+			base_frame = segment.end_frame + 1
+			if start >= base_time:
+				continue
+			var length := segment.get_frame_count()
+			var first := 0
+			if start + 1e-10 >= span.start_time:
+				first = floori(span.distance(maxf(0.0, start - span.start_time), fps) + 1e-8) + 1
+			var local := clampf(target - span.start_time, 0.0, span.duration)
+			var last := mini(length * span.passes - 1, floori(span.distance(local, fps) + 1e-8))
+			if first > last:
+				continue
+			for pass_index in range(floori(float(first) / length), floori(float(last) / length) + 1):
+				var offset := pass_index * length
+				var low := segment.start_frame + maxi(0, first - offset)
+				var high := segment.start_frame + mini(length - 1, last - offset)
+				for frame in _event_frames:
+					if frame > high:
+						break
+					if frame >= low:
+						var time := span.time_at(offset + frame - segment.start_frame, fps)
+						_emit_frame(frame, time, index + 1, pass_index + 1, span.passes)
+	_cross_linear(start, target, base_frame, _count, base_time)
+
+
+func _cross_linear(start: float, target: float, first: int, last: int, time: float) -> void:
+	if first > last or target + 1e-10 < time:
+		return
+	var low := first + maxi(0, floori((start - time + 1e-10) * fps) + 1)
+	var high := mini(last, first + floori((target - time + 1e-10) * fps))
+	if low > high:
+		return
+	for frame in _event_frames:
+		if frame > high:
+			break
+		if frame >= low:
+			_emit_frame(frame, time + (frame - first) / fps, 0, 1, 1)
+
+
+func _emit_frame(frame: int, time: float, segment: int, passage: int, total: int) -> void:
+	for event: AnimationEvent in _events[frame]:
+		var id := event.event_name
+		match event.repeat_policy:
+			AnimationEvent.RepeatPolicy.FIRST_PASS_ONLY:
+				if passage != 1:
+					continue
+			AnimationEvent.RepeatPolicy.LAST_PASS_ONLY:
+				if passage != total:
+					continue
+			AnimationEvent.RepeatPolicy.ONCE_PER_CYCLE:
+				if _in_cycle.has(id):
+					continue
+				_in_cycle[id] = true
+			AnimationEvent.RepeatPolicy.ONCE_PER_PLAYBACK:
+				if _played.has(id):
+					continue
+				_played[id] = true
+		event_triggered.emit({
+			"event_name": id, "event_type": event.event_type, "action": _config.action_name,
+			"direction": _direction, "frame": frame, "segment": segment,
+			"passage": passage, "pass_count": total, "cycle": cycle, "time": time,
+			"parameters": event.parameters.duplicate(true)
+		})
 
 
 func _present() -> void:
@@ -203,6 +329,7 @@ func anchor_names() -> Array:
 
 
 func _locate(source: int, passage: int) -> void:
+	_initial_pending = false
 	var time := (source - 1) / fps
 	if configured:
 		for span in _spans:
@@ -228,7 +355,7 @@ func seek(source: int) -> void:
 
 
 func update_timeline(config: AnimationConfig) -> void:
-	_config = config
+	refresh_events(config)
 	refresh_anchors(config)
 	_rebuild()
 	if _count > 0:
@@ -244,6 +371,7 @@ func set_configured(enabled: bool) -> void:
 func play() -> void:
 	if _ended:
 		seek(1)
+		_reset_emission()
 	_sprite.play()
 	_present()
 

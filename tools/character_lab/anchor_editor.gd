@@ -2,6 +2,7 @@ extends VBoxContainer
 
 signal anchors_changed
 signal paused
+signal anchor_selected
 
 @onready var overlay = %AnchorOverlay
 @onready var timeline = %Timeline
@@ -101,6 +102,7 @@ func clear_selection() -> void:
 func select_anchor(id: StringName) -> void:
 	if not _editable or not _names.has(id):
 		return
+	anchor_selected.emit()
 	timeline._select(null)
 	selected = id
 	overlay.selected = id

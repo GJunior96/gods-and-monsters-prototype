@@ -165,6 +165,16 @@ A ordem abaixo é a sequência de entrega. As dependências indicam quais capaci
 - No trecho repetido de `storm_eye`, um evento interno configurado para todas as passagens dispara três vezes. As políticas de primeira e última passagem disparam uma vez cada, na passagem correta.
 - A navegação manual não executa sinais de gameplay nem aplica acertos.
 
+**Comportamento implementado na etapa 5**
+
+- Em Edit, usar **+ Evento aqui** no painel esquerdo para criar um evento no frame de origem atual. No Inspector, editar identificador único por ação, frame, tipo, política, habilitação e parâmetros como objeto JSON. Salvar e descartar usam a cópia de trabalho. O tipo identifica a intenção do evento. A emissão não instancia cenas nem executa áudio, colisões ou combate.
+- Na timeline, o botão **Eventos** alterna a trilha de triângulos. Ao passar o mouse, aparecem os identificadores do frame. Cliques sucessivos no mesmo marcador alternam entre os eventos coincidentes. A emissão destaca temporariamente os marcadores.
+- Na barra superior, **Eventos** abre o histórico do preview selecionado em Edit, Compare e Game Preview. O contador inclui todos os disparos desde a última limpeza ou troca de personagem. A lista mantém os 100 mais recentes. Limpar o histórico não reinicia as políticas de emissão.
+- O sinal local `CharacterAnimationPlayer.event_triggered` informa identificador, tipo, parâmetros, ação, direção, frame de origem, segmento, passagem, ciclo e instante no ciclo. O avanço natural inclui os gatilhos de chegada e exclui os de saída. Eventos no mesmo frame seguem a ordem de configuração. O frame 1 dispara no primeiro avanço positivo e ao entrar em um novo ciclo.
+- As políticas abrangem toda passagem, primeira passagem, última passagem, uma vez por ciclo e uma vez por reprodução. O loop inicia outro ciclo. Pausa e navegação preservam os registros de disparo único. Reiniciar a reprodução limpa esses registros. Buscar um frame ou alterar a configuração não dispara eventos retroativos.
+
+**Validação da etapa 5** — No Godot 4.5.1, as seis suítes do Lab passaram em 282 verificações, incluindo 59 de eventos. Editor e inicialização headless concluídos. Em cópias de `storm_eye`, os testes verificaram ordem e políticas a 10, 30, 60 e 120 Hz, múltiplos ciclos em um avanço e as 265 ocorrências de frames a 6× e 10 Hz com as duas formas de aceleração. Capturas em 1200 × 720 e 640 × 360 permitiram revisar a interface. A avaliação manual da navegação, edição e legibilidade dos disparos permanece pendente.
+
 ### 6. `feat/character-lab-effects`
 
 **Dependências** — Etapas 4 e 5.
@@ -220,7 +230,7 @@ Marcar uma etapa somente após cumprir seus critérios de conclusão e registrar
 - [ ] 2. Comparação e Game Preview — implementação e regressões concluídas, validação manual pendente
 - [ ] 3. Timeline — implementação e regressões concluídas, validação manual pendente
 - [ ] 4. Âncoras direcionais — implementação e regressões concluídas, validação manual pendente
-- [ ] 5. Eventos sincronizados
+- [ ] 5. Eventos sincronizados — implementação e regressões concluídas, validação manual pendente
 - [ ] 6. Efeitos e partículas
 - [ ] 7. Colisões e janelas de ativação
 - [ ] 8. Integração com gameplay

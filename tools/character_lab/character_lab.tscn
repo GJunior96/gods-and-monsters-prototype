@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3 uid="uid://ctkjvar57gfbk"]
+[gd_scene load_steps=15 format=3 uid="uid://ctkjvar57gfbk"]
 
 [ext_resource type="PackedScene" uid="uid://ua6esb6vwds6" path="res://tools/character_lab/character_preview.tscn" id="1_dtc7m"]
 [ext_resource type="Script" uid="uid://dpb12r8f3bs5m" path="res://tools/character_lab/character_lab.gd" id="1_lvml8"]
@@ -13,6 +13,8 @@
 
 [ext_resource type="Script" path="res://tools/character_lab/anchor_overlay.gd" id="9_overlay"]
 [ext_resource type="Script" path="res://tools/character_lab/anchor_editor.gd" id="10_anchors"]
+
+[ext_resource type="Script" path="res://tools/character_lab/event_editor.gd" id="11_events"]
 
 [sub_resource type="StyleBoxFlat" id="Panel"]
 bg_color = Color(0.085, 0.109, 0.16, 1)
@@ -88,6 +90,12 @@ unique_name_in_owner = true
 text = "Timeline"
 toggle_mode = true
 button_pressed = true
+
+[node name="EventLogToggle" type="Button" parent="UI/PanelContainer/Layout/Modes"]
+unique_name_in_owner = true
+text = "Eventos"
+toggle_mode = true
+tooltip_text = "Histórico do preview ativo"
 
 [node name="TimeSplit" type="VSplitContainer" parent="UI/PanelContainer/Layout"]
 unique_name_in_owner = true
@@ -194,6 +202,27 @@ text = "+ Âncora"
 unique_name_in_owner = true
 text = ""
 autowrap_mode = 2
+
+[node name="EventEditor" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
+unique_name_in_owner = true
+script = ExtResource("11_events")
+
+[node name="EventDivider" type="HSeparator" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/EventEditor"]
+unique_name_in_owner = true
+
+[node name="EventsTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/EventEditor"]
+unique_name_in_owner = true
+text = "EVENTOS"
+theme_override_colors/font_color = Color(0.48, 0.75, 1, 1)
+
+[node name="EventList" type="ItemList" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/EventEditor"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 82)
+allow_reselect = true
+
+[node name="NewEvent" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/EventEditor"]
+unique_name_in_owner = true
+text = "+ Evento aqui"
 
 [node name="Separate" type="HSeparator" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
@@ -555,6 +584,73 @@ text = "Voltar"
 unique_name_in_owner = true
 title = "Excluir âncora"
 
+[node name="EventInspector" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties"]
+unique_name_in_owner = true
+visible = false
+
+[node name="NameTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EventInspector"]
+unique_name_in_owner = true
+text = "Identificador"
+autowrap_mode = 2
+
+[node name="EventName" type="LineEdit" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EventInspector"]
+unique_name_in_owner = true
+
+[node name="EventEnabled" type="CheckBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EventInspector"]
+unique_name_in_owner = true
+text = "Habilitado"
+
+[node name="EventFrameTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EventInspector"]
+unique_name_in_owner = true
+text = "Frame de origem"
+autowrap_mode = 2
+
+[node name="EventFrame" type="SpinBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EventInspector"]
+unique_name_in_owner = true
+min_value = 1.0
+max_value = 10000.0
+
+[node name="EventTypeTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EventInspector"]
+unique_name_in_owner = true
+text = "Tipo"
+autowrap_mode = 2
+
+[node name="EventType" type="OptionButton" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EventInspector"]
+unique_name_in_owner = true
+fit_to_longest_item = false
+
+[node name="EventPolicyTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EventInspector"]
+unique_name_in_owner = true
+text = "Disparo"
+autowrap_mode = 2
+
+[node name="EventPolicy" type="OptionButton" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EventInspector"]
+unique_name_in_owner = true
+fit_to_longest_item = false
+
+[node name="ParametersTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EventInspector"]
+unique_name_in_owner = true
+text = "Parâmetros (JSON)"
+autowrap_mode = 2
+
+[node name="EventParameters" type="TextEdit" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EventInspector"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 82)
+wrap_mode = 1
+
+[node name="EventWarning" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EventInspector"]
+unique_name_in_owner = true
+text = ""
+autowrap_mode = 2
+
+[node name="DeleteEvent" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EventInspector"]
+unique_name_in_owner = true
+text = "Excluir evento"
+
+[node name="CloseEvent" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EventInspector"]
+unique_name_in_owner = true
+text = "Voltar"
+
 [node name="SegmentInspector" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties"]
 unique_name_in_owner = true
 visible = false
@@ -670,6 +766,27 @@ unique_name_in_owner = true
 size_flags_vertical = 3
 size_flags_stretch_ratio = 0.23
 
+[node name="EventLog" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel"]
+unique_name_in_owner = true
+visible = false
+
+[node name="LogHeader" type="HBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/EventLog"]
+unique_name_in_owner = true
+
+[node name="LogCount" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/EventLog/LogHeader"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+clip_text = true
+
+[node name="ClearLog" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/EventLog/LogHeader"]
+unique_name_in_owner = true
+text = "Limpar histórico"
+
+[node name="History" type="ItemList" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/EventLog"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 74)
+
 [node name="TimelineLayout" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel"]
 unique_name_in_owner = true
 
@@ -692,6 +809,13 @@ unique_name_in_owner = true
 [node name="AnchorTracks" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout/TimelineHeader"]
 unique_name_in_owner = true
 text = "Âncoras"
+visible = false
+toggle_mode = true
+button_pressed = true
+
+[node name="EventTrack" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout/TimelineHeader"]
+unique_name_in_owner = true
+text = "Eventos"
 visible = false
 toggle_mode = true
 button_pressed = true
