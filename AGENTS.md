@@ -120,6 +120,18 @@ Runtime smoke test:
 - Do not modify unrelated systems while fixing test failures.
 
 
+### Test execution strategy
+
+- During implementation, execute only the tests directly related to the modified systems and newly introduced regression tests.
+- Avoid repeatedly executing the entire regression suite unless necessary to investigate a failure or validate a cross-system change.
+- The developer is responsible for executing the complete regression suite before commits and merges.
+- Preserve existing test coverage and add regression tests when correcting defects or introducing new behavior.
+- Keep successful test reports concise, reporting only the number of checks, failures, and exit code.
+- Analyze detailed logs only when failures or unexpected warnings occur.
+- Do not repeat successful test executions without a concrete justification.
+- Clearly distinguish tests executed by Codex from validations pending developer execution.
+
+
 * Prioritize objective and concise responses.
 * Implementation plans must contain only objective, proposed changes, affected files, planned tests, and relevant risks.
 * Implementation reports must contain a summary of changes, modified files, test results, issues encountered, and pending manual validations.
