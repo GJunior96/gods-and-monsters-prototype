@@ -71,6 +71,9 @@ var _spans: Array[Span] = []
 var _config: AnimationConfig
 var _count := 0
 var _ended := false
+var _direction := "s"
+var _anchor_keys: Dictionary = {}
+var _source_position := 1.0
 
 
 func _init(sprite: AnimatedSprite2D) -> void:
@@ -78,10 +81,12 @@ func _init(sprite: AnimatedSprite2D) -> void:
 	_sprite.process_mode = Node.PROCESS_MODE_DISABLED
 
 
-func start(animation: StringName, config: AnimationConfig = null) -> void:
+func start(animation: StringName, config: AnimationConfig = null, direction: String = "s") -> void:
 	_sprite.play(animation)
 	_count = _sprite.sprite_frames.get_frame_count(animation)
 	_config = config
+	_direction = direction
+	refresh_anchors(config)
 	_ended = false
 	elapsed = 0.0
 	fps = config.base_fps if config else _sprite.sprite_frames.get_animation_speed(animation)
@@ -168,11 +173,33 @@ func _present() -> void:
 			break
 	position = clampf(position, 0.0, _count)
 	var index := mini(_count - 1, floori(position + 1e-8))
+	_source_position = clampf(position + 1.0, index + 1.0, float(_count))
+	# Antes de repetir, não interpolar para fora do trecho em execução.
+	if active_segment and current_pass < pass_count:
+		_source_position = minf(_source_position, active_segment.end_frame)
 	_sprite.set_frame_and_progress(index, clampf(position - index, 0.0, 1.0))
 
 
 func source_frame() -> int:
 	return _sprite.frame + 1
+
+
+func refresh_anchors(config: AnimationConfig) -> void:
+	_anchor_keys.clear()
+	if config:
+		for key in config.anchors:
+			if key and key.direction == _direction and not _anchor_keys.has(key.anchor_name):
+				_anchor_keys[key.anchor_name] = config.get_anchor_keys(key.anchor_name, _direction)
+
+
+func get_anchor(anchor_name: StringName) -> AnimationConfig.AnchorPose:
+	if not _anchor_keys.has(anchor_name):
+		return null
+	return AnimationConfig.sample_anchor(_anchor_keys[anchor_name], _source_position)
+
+
+func anchor_names() -> Array:
+	return _anchor_keys.keys()
 
 
 func _locate(source: int, passage: int) -> void:
@@ -202,6 +229,7 @@ func seek(source: int) -> void:
 
 func update_timeline(config: AnimationConfig) -> void:
 	_config = config
+	refresh_anchors(config)
 	_rebuild()
 	if _count > 0:
 		_locate(source_frame(), current_pass)

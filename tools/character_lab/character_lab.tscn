@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3 uid="uid://ctkjvar57gfbk"]
+[gd_scene load_steps=14 format=3 uid="uid://ctkjvar57gfbk"]
 
 [ext_resource type="PackedScene" uid="uid://ua6esb6vwds6" path="res://tools/character_lab/character_preview.tscn" id="1_dtc7m"]
 [ext_resource type="Script" uid="uid://dpb12r8f3bs5m" path="res://tools/character_lab/character_lab.gd" id="1_lvml8"]
@@ -10,6 +10,9 @@
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="7_player"]
 
 [ext_resource type="Script" path="res://tools/character_lab/animation_timeline.gd" id="8_timeline"]
+
+[ext_resource type="Script" path="res://tools/character_lab/anchor_overlay.gd" id="9_overlay"]
+[ext_resource type="Script" path="res://tools/character_lab/anchor_editor.gd" id="10_anchors"]
 
 [sub_resource type="StyleBoxFlat" id="Panel"]
 bg_color = Color(0.085, 0.109, 0.16, 1)
@@ -153,6 +156,45 @@ text = "Direção"
 [node name="DirectionSelector" type="OptionButton" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 
+[node name="AnchorEditor" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
+unique_name_in_owner = true
+script = ExtResource("10_anchors")
+
+[node name="AnchorLine" type="HSeparator" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/AnchorEditor"]
+unique_name_in_owner = true
+
+[node name="AnchorTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/AnchorEditor"]
+unique_name_in_owner = true
+text = "ÂNCORAS"
+theme_override_colors/font_color = Color(0.48, 0.75, 1, 1)
+
+[node name="ShowAnchors" type="CheckBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/AnchorEditor"]
+unique_name_in_owner = true
+text = "Marcadores"
+button_pressed = true
+
+[node name="AnchorTools" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/AnchorEditor"]
+unique_name_in_owner = true
+
+[node name="AnchorList" type="ItemList" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/AnchorEditor/AnchorTools"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 78)
+allow_reselect = true
+
+[node name="NewAnchorName" type="LineEdit" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/AnchorEditor/AnchorTools"]
+unique_name_in_owner = true
+placeholder_text = "Nome da âncora"
+custom_minimum_size = Vector2(65, 0)
+
+[node name="NewAnchor" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/AnchorEditor/AnchorTools"]
+unique_name_in_owner = true
+text = "+ Âncora"
+
+[node name="AnchorNotice" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/AnchorEditor/AnchorTools"]
+unique_name_in_owner = true
+text = ""
+autowrap_mode = 2
+
 [node name="Separate" type="HSeparator" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 
@@ -227,6 +269,14 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("6_guides")
+
+[node name="AnchorOverlay" type="Control" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center/Display"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("9_overlay")
 
 [node name="PlaybackScroll" type="ScrollContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center"]
 unique_name_in_owner = true
@@ -403,6 +453,108 @@ unique_name_in_owner = true
 text = ""
 autowrap_mode = 2
 
+[node name="AnchorInspector" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties"]
+unique_name_in_owner = true
+visible = false
+
+[node name="AnchorContext" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/AnchorInspector"]
+unique_name_in_owner = true
+text = ""
+autowrap_mode = 2
+
+[node name="AnchorName" type="LineEdit" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/AnchorInspector"]
+unique_name_in_owner = true
+placeholder_text = "Nome"
+custom_minimum_size = Vector2(65, 0)
+
+[node name="RenameAnchor" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/AnchorInspector"]
+unique_name_in_owner = true
+text = "Renomear"
+
+[node name="AnchorVisible" type="CheckBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/AnchorInspector"]
+unique_name_in_owner = true
+text = "Visível"
+
+[node name="KeyState" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/AnchorInspector"]
+unique_name_in_owner = true
+text = ""
+autowrap_mode = 2
+
+[node name="KeyFrameTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/AnchorInspector"]
+unique_name_in_owner = true
+text = "Frame da chave"
+autowrap_mode = 2
+
+[node name="KeyFrame" type="SpinBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/AnchorInspector"]
+unique_name_in_owner = true
+min_value = 1
+max_value = 10000
+step = 1
+
+[node name="AnchorXTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/AnchorInspector"]
+unique_name_in_owner = true
+text = "Posição X (px)"
+autowrap_mode = 2
+
+[node name="AnchorX" type="SpinBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/AnchorInspector"]
+unique_name_in_owner = true
+min_value = -10000
+max_value = 10000
+step = 0.01
+
+[node name="AnchorYTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/AnchorInspector"]
+unique_name_in_owner = true
+text = "Posição Y (px)"
+autowrap_mode = 2
+
+[node name="AnchorY" type="SpinBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/AnchorInspector"]
+unique_name_in_owner = true
+min_value = -10000
+max_value = 10000
+step = 0.01
+
+[node name="AnchorAngleTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/AnchorInspector"]
+unique_name_in_owner = true
+text = "Rotação (°)"
+autowrap_mode = 2
+
+[node name="AnchorAngle" type="SpinBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/AnchorInspector"]
+unique_name_in_owner = true
+min_value = -3600
+max_value = 3600
+step = 0.01
+
+[node name="AnchorLayerTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/AnchorInspector"]
+unique_name_in_owner = true
+text = "Camada"
+autowrap_mode = 2
+
+[node name="AnchorLayer" type="SpinBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/AnchorInspector"]
+unique_name_in_owner = true
+min_value = -4096
+max_value = 4096
+step = 1
+
+[node name="AddKey" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/AnchorInspector"]
+unique_name_in_owner = true
+text = "+ Chave aqui"
+
+[node name="DeleteKey" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/AnchorInspector"]
+unique_name_in_owner = true
+text = "Excluir chave"
+
+[node name="DeleteAnchor" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/AnchorInspector"]
+unique_name_in_owner = true
+text = "Excluir âncora"
+
+[node name="CloseAnchor" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/AnchorInspector"]
+unique_name_in_owner = true
+text = "Voltar"
+
+[node name="ConfirmDeleteAnchor" type="ConfirmationDialog" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/AnchorInspector"]
+unique_name_in_owner = true
+title = "Excluir âncora"
+
 [node name="SegmentInspector" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties"]
 unique_name_in_owner = true
 visible = false
@@ -537,6 +689,13 @@ text = "+ Segmento"
 [node name="PlaybackMode" type="OptionButton" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout/TimelineHeader"]
 unique_name_in_owner = true
 
+[node name="AnchorTracks" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout/TimelineHeader"]
+unique_name_in_owner = true
+text = "Âncoras"
+visible = false
+toggle_mode = true
+button_pressed = true
+
 [node name="Durations" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout/TimelineHeader"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
@@ -551,7 +710,7 @@ clip_text = true
 unique_name_in_owner = true
 size_flags_vertical = 3
 custom_minimum_size = Vector2(0, 74)
-vertical_scroll_mode = 0
+vertical_scroll_mode = 1
 
 [node name="Timeline" type="Control" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout/TimeScroll"]
 unique_name_in_owner = true

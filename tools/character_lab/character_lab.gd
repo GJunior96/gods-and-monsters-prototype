@@ -58,6 +58,7 @@ func _ready() -> void:
 	guides.density = pixels_per_meter
 	%TimelineToggle.set_pressed_no_signal(get_viewport_rect().size.y >= 450)
 	guides.previews = previews
+	%AnchorOverlay.previews = previews
 	for title in ["Actual Size", "Integer Scale", "Fit to Viewport"]:
 		%Presentation.add_item(title)
 	%Presentation.select(display.presentation)
@@ -73,6 +74,8 @@ func _process(_delta: float) -> void:
 
 
 func _connect_signals() -> void:
+	%AnchorEditor.anchors_changed.connect(_on_anchors_changed)
+	%AnchorEditor.paused.connect(_update_play_pause_button)
 	get_viewport().size_changed.connect(_fit_playback_bar)
 	%TimelineToggle.toggled.connect(_toggle_timeline)
 	%Timeline.navigated.connect(_update_play_pause_button)
@@ -292,6 +295,7 @@ func _update_play_pause_button() -> void:
 
 func _update_frame_controls() -> void:
 	%Timeline.bind_preview(character_preview, mode == Mode.EDIT)
+	%AnchorEditor.bind_preview(character_preview, mode == Mode.EDIT, mode == Mode.GAME)
 	var total: int = character_preview.get_frame_count()
 
 	frame_slider.min_value = 0
@@ -427,12 +431,23 @@ func _toggle_timeline(enabled: bool) -> void:
 	%TimelinePanel.visible = enabled and mode != Mode.COMPARE
 	_fit_playback_bar()
 	%Timeline.bind_preview(character_preview, mode == Mode.EDIT)
+	%AnchorEditor.bind_preview(character_preview, mode == Mode.EDIT, mode == Mode.GAME)
+
+
+func _on_anchors_changed() -> void:
+	_share_changes()
+	for item in previews:
+		if item != character_preview and item.config == character_preview.config:
+			item.player.refresh_anchors(item.config.get_animation(item.current_action))
+	_update_save_controls()
+	_update_play_pause_button()
 
 
 func _fit_playback_bar() -> void:
-	var compact: bool = %TimelinePanel.visible and get_viewport_rect().size.y < 440
+	var compact: bool = %TimelinePanel.visible and get_viewport_rect().size.y < 460
 	%PlaybackScroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if compact else ScrollContainer.SCROLL_MODE_DISABLED
 	%PlaybackScroll.custom_minimum_size.y = 58 if compact else 0
+	%Display.custom_minimum_size.y = 44 if compact else 80
 
 
 func _on_segments_changed() -> void:

@@ -156,7 +156,7 @@ func set_animation(action: String, direction: String = "s") -> void:
 	current_action = action
 	current_direction = direction
 
-	player.start(animation_id, config.get_animation(action))
+	player.start(animation_id, config.get_animation(action), direction)
 	animation_changed.emit(action, direction)
 
 
@@ -249,6 +249,15 @@ func _working_action() -> AnimationConfig:
 		action = action.duplicate() as AnimationConfig
 		config.animations[index] = action
 	return action
+
+
+func replace_anchors(anchors: Array[AnimationAnchor]) -> void:
+	if current_action.is_empty() or config_path.is_empty():
+		return
+	var action := _working_action()
+	action.anchors = anchors
+	player.refresh_anchors(action)
+	dirty = true
 
 
 func replace_segments(segments: Array[AnimationSegment]) -> void:

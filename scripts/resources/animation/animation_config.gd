@@ -1,4 +1,3 @@
-
 extends Resource
 class_name AnimationConfig
 
@@ -45,39 +44,37 @@ func get_anchor_position(
 	direction: String,
 	frame: float
 ) -> Vector2:
-	var keys: Array[AnimationAnchor] = get_anchor_keys(
-		anchor_name,
-		direction
-	)
+	var pose := sample_anchor(get_anchor_keys(anchor_name, direction), frame)
+	return pose.position if pose else Vector2.ZERO
 
+
+class AnchorPose:
+	var position: Vector2
+	var rotation_degrees: float
+	var z_index: int
+
+
+## As chaves devem estar ordenadas pelo frame de origem. Ausência é distinta de (0, 0).
+static func sample_anchor(keys: Array[AnimationAnchor], frame: float) -> AnchorPose:
 	if keys.is_empty():
-		return Vector2.ZERO
-
-	if frame <= float(keys[0].frame):
-		return keys[0].position
-
-	var last: AnimationAnchor = keys[keys.size() - 1]
-
-	if frame >= float(last.frame):
-		return last.position
-
-	for i in range(keys.size() - 1):
-		var current: AnimationAnchor = keys[i]
-		var next: AnimationAnchor = keys[i + 1]
-
-		if frame >= float(current.frame) \
-		and frame <= float(next.frame):
-			var duration: float = float(
-				next.frame - current.frame
-			)
-
-			var t: float = (
-				frame - float(current.frame)
-			) / duration
-
-			return current.position.lerp(
-				next.position,
-				t
-			)
-
-	return last.position
+		return null
+	var first := 0
+	var last := keys.size() - 1
+	while first < last:
+		var mid := (first + last + 1) >> 1
+		if keys[mid].frame <= frame:
+			first = mid
+		else:
+			last = mid - 1
+	var a := keys[first]
+	var pose := AnchorPose.new()
+	pose.position = a.position
+	pose.rotation_degrees = a.rotation_degrees
+	pose.z_index = a.z_index
+	if frame > a.frame and first + 1 < keys.size():
+		var b := keys[first + 1]
+		var t := (frame - a.frame) / (b.frame - a.frame)
+		pose.position = a.position.lerp(b.position, t)
+		pose.rotation_degrees = rad_to_deg(lerp_angle(
+			deg_to_rad(a.rotation_degrees), deg_to_rad(b.rotation_degrees), t))
+	return pose

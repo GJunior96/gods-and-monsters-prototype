@@ -2,9 +2,17 @@ extends Control
 
 signal segments_changed
 signal navigated
+signal anchor_picked(anchor_name: StringName)
+signal segment_picked
 
 const RULER_HEIGHT := 25.0
 const MIN_FRAME_WIDTH := 7.0
+const KEY_ROW := 24.0
+const TRACK_TOP := 58.0
+
+var _tracks: Array[StringName] = []
+var _highlight: StringName
+var _gutter := 0.0
 
 var preview: CharacterPreview
 var selected: AnimationSegment
@@ -16,6 +24,8 @@ var _previous_frame := -1
 
 
 func _ready() -> void:
+	%AnchorTracks.toggled.connect(_expand_tracks)
+	%TimeScroll.get_h_scroll_bar().value_changed.connect(func(_x: float): queue_redraw())
 	for title in ["Original", "Configurada"]:
 		%PlaybackMode.add_item(title)
 	for title in ["Constant", "Linear", "Ease In", "Ease Out", "Ease In Out"]:
@@ -60,6 +70,8 @@ func _switch_playback(index: int) -> void:
 
 func _select(segment: AnimationSegment) -> void:
 	selected = segment
+	if selected:
+		segment_picked.emit()
 	%SegmentInspector.visible = selected != null
 	%EditSettings.visible = selected == null and not %GameSettings.visible
 	if not %GameSettings.visible:
@@ -194,10 +206,47 @@ func _sync() -> void:
 	if frame != _previous_frame:
 		_previous_frame = frame
 		var scroll := %TimeScroll as ScrollContainer
-		var x := (frame - 0.5) * size.x / maxi(1, _count)
-		if x < scroll.scroll_horizontal or x > scroll.scroll_horizontal + scroll.size.x:
+		var x := _gutter + (frame - 0.5) * (size.x - _gutter) / maxi(1, _count)
+		if x < scroll.scroll_horizontal + _gutter or x > scroll.scroll_horizontal + scroll.size.x:
 			scroll.scroll_horizontal = int(x - scroll.size.x * 0.5)
 		queue_redraw()
+
+
+func set_anchor_tracks(names: Array[StringName], active: StringName) -> void:
+	var changed := _highlight != active or _tracks != names
+	_tracks.assign(names)
+	_highlight = active
+	%AnchorTracks.visible = not _tracks.is_empty()
+	_expand_tracks(%AnchorTracks.button_pressed)
+	if changed and active:
+		_reveal_track.call_deferred()
+
+
+func _reveal_track() -> void:
+	var row := _tracks.find(_highlight)
+	if row < 0 or _gutter == 0:
+		return
+	var scroll := %TimeScroll as ScrollContainer
+	var y := TRACK_TOP + row * KEY_ROW
+	var height := scroll.size.y - scroll.get_h_scroll_bar().size.y
+	if y < scroll.scroll_vertical:
+		scroll.scroll_vertical = int(y)
+	elif y + KEY_ROW > scroll.scroll_vertical + height:
+		scroll.scroll_vertical = ceili(y + KEY_ROW - height)
+
+
+func highlight_anchor(id: StringName) -> void:
+	_highlight = id
+	queue_redraw()
+
+
+func _expand_tracks(expanded: bool) -> void:
+	var rows := _tracks.size() if expanded else 0
+	_gutter = 110.0 if rows else 0.0
+	custom_minimum_size = Vector2(_count * MIN_FRAME_WIDTH + _gutter, TRACK_TOP + rows * KEY_ROW)
+	# Reservar uma linha completa mesmo com a barra de rolagem horizontal.
+	%TimeScroll.custom_minimum_size.y = TRACK_TOP + KEY_ROW + 16 if rows else 74
+	queue_redraw()
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -205,7 +254,19 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
 		return
-	var frame := clampi(floori(event.position.x * _count / size.x) + 1, 1, _count)
+	var cell := (size.x - _gutter) / _count
+	var frame := clampi(floori((event.position.x - _gutter) / cell) + 1, 1, _count)
+	var label: bool = event.position.x < _gutter + %TimeScroll.scroll_horizontal and _gutter > 0
+	if _gutter > 0 and event.position.y >= TRACK_TOP:
+		var row := floori((event.position.y - TRACK_TOP) / KEY_ROW)
+		if row < _tracks.size() and editable:
+			if not label:
+				preview.player.seek(frame)
+				navigated.emit()
+			anchor_picked.emit(_tracks[row])
+		return
+	if label:
+		return
 	if event.position.y < RULER_HEIGHT:
 		preview.player.seek(frame)
 		navigated.emit()
@@ -215,6 +276,7 @@ func _gui_input(event: InputEvent) -> void:
 			if segment and frame >= segment.start_frame and frame <= segment.end_frame:
 				_select(segment)
 				return
+		segment_picked.emit()
 		_select(null)
 		preview.player.seek(frame)
 		navigated.emit()
@@ -223,13 +285,13 @@ func _gui_input(event: InputEvent) -> void:
 func _draw() -> void:
 	if not preview or _count == 0:
 		return
-	var cell := size.x / _count
+	var cell := (size.x - _gutter) / _count
 	var font := get_theme_default_font()
 	var step := 1 if cell >= 32 else (5 if cell >= 9 else 10)
 	var muted := Color("a9bdd4")
 	draw_rect(Rect2(Vector2.ZERO, size), Color("101722"))
 	for i in _count:
-		var x := cell * i
+		var x := _gutter + cell * i
 		var major := i == 0 or i == _count - 1 or ((i + 1) % step == 0 and size.x - x > 50)
 		draw_line(Vector2(x, 17 if major else 21), Vector2(x, RULER_HEIGHT), muted)
 		if major:
@@ -239,8 +301,9 @@ func _draw() -> void:
 		var segment := _segments[index]
 		if not segment:
 			continue
-		var rect := Rect2((segment.start_frame - 1) * cell, RULER_HEIGHT + 2,
-			segment.get_frame_count() * cell - 1, size.y - RULER_HEIGHT - 4)
+		var bottom := TRACK_TOP if _gutter > 0 else size.y
+		var rect := Rect2(_gutter + (segment.start_frame - 1) * cell, RULER_HEIGHT + 2,
+			segment.get_frame_count() * cell - 1, bottom - RULER_HEIGHT - 4)
 		var color := Color("3b668f") if index % 2 == 0 else Color("634b92")
 		draw_rect(rect, color.lightened(0.15) if selected == segment else color)
 		if selected == segment:
@@ -253,5 +316,38 @@ func _draw() -> void:
 			text = str(index + 1)
 		draw_string(font, rect.position + Vector2(0, rect.size.y * 0.5 + 4), text,
 			HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 12)
-	var head := (preview.player.source_frame() - 0.5) * cell
+	if _gutter > 0:
+		_draw_keys(cell)
+	var head := _gutter + (preview.player.source_frame() - 0.5) * cell
 	draw_line(Vector2(head, 0), Vector2(head, size.y), Color("75d8ff"), 2.0)
+	if _gutter > 0:
+		var left := float(%TimeScroll.scroll_horizontal)
+		draw_rect(Rect2(left, 0, _gutter, size.y), Color("151f31"))
+		draw_string(font, Vector2(left + 6, 46), "Segmentos", HORIZONTAL_ALIGNMENT_LEFT, 98, 12, muted)
+		for row in _tracks.size():
+			var tint := Color("ffce64") if _highlight == _tracks[row] else muted
+			draw_string(font, Vector2(left + 6, TRACK_TOP + KEY_ROW * row + 16),
+				str(_tracks[row]), HORIZONTAL_ALIGNMENT_LEFT, 98, 12, tint)
+
+
+func _draw_keys(cell: float) -> void:
+	var action := preview.config.get_animation(preview.current_action)
+	if not action:
+		return
+	for row in _tracks.size():
+		var y := TRACK_TOP + row * KEY_ROW
+		if _tracks[row] == _highlight:
+			draw_rect(Rect2(0, y, size.x, KEY_ROW), Color("233757"))
+		draw_line(Vector2(0, y), Vector2(size.x, y), Color("34415a"))
+	for key in action.anchors:
+		if not key or key.direction != preview.current_direction:
+			continue
+		var row := _tracks.find(key.anchor_name)
+		if row < 0:
+			continue
+		var center := Vector2(_gutter + (key.frame - 0.5) * cell, TRACK_TOP + (row + 0.5) * KEY_ROW)
+		var diamond := PackedVector2Array()
+		for axis in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
+			diamond.append(center + axis * 5)
+		var active := key.anchor_name == _highlight and key.frame == preview.player.source_frame()
+		draw_colored_polygon(diamond, Color.WHITE if active else Color("ffce64"))

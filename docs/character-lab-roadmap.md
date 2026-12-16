@@ -148,6 +148,15 @@ A ordem abaixo é a sequência de entrega. As dependências indicam quais capaci
 - É possível criar, mover e remover keyframes visualmente por nome e direção. A posição coincide com as chaves e interpola entre elas.
 - Em duas direções de Shogar, editar uma preserva a outra. Pausar e navegar até o mesmo ponto reproduz a posição observada durante a execução.
 
+**Comportamento implementado na etapa 4**
+
+- Em Edit, criar uma âncora pelo nome no painel esquerdo. A primeira chave nasce na origem de chão do personagem, no frame e direção ativos. Arrastar o marcador ou editar posição, rotação ou camada pelo Inspector pausa a reprodução e cria uma chave quando necessário. As coordenadas são locais, em pixels do mundo, com X positivo à direita e Y positivo para baixo.
+- Na mesma ação, selecionar uma âncora em outra direção e usar **+ Chave aqui** para configurar essa direção. Renomear e excluir uma âncora afetam todas as direções da ação. Excluir uma chave afeta só a direção atual. Para apagar a última chave da âncora, usar a exclusão completa com confirmação. Salvar e descartar seguem o fluxo de cópias de trabalho.
+- A timeline agrupa as linhas de âncoras no botão **Âncoras**. Os losangos indicam frames de origem e permitem navegar até as chaves. A repetição de segmentos reutiliza as mesmas chaves. Ocultar marcadores é uma preferência visual da sessão. Compare e Game Preview permitem visualização sem edição, com marcadores ocultos por padrão em Game Preview.
+- `CharacterAnimationPlayer.get_anchor(nome)` fornece posição, rotação em graus e camada para o instante atual, ou `null` quando faltam chaves nessa direção. A posição interpola linearmente, a rotação segue o menor caminho angular e a camada muda na chave seguinte. Fora do intervalo, permanece a pose da chave mais próxima.
+
+**Validação da etapa 4** — No Godot 4.5.1, as cinco suítes do Lab passaram em 223 verificações, incluindo 60 da etapa 4. Editor e inicialização headless concluídos. Foram testadas as três passagens de `storm_eye`, as direções sul e leste, o arraste com câmera deslocada, a edição na timeline e a persistência temporária. Capturas em 1200 × 720 e 640 × 360 permitiram revisar a disposição dos controles. A avaliação manual de precisão, fluidez e legibilidade permanece pendente.
+
 ### 5. `feat/character-lab-events`
 
 **Dependência** — Etapa 3.
@@ -210,7 +219,7 @@ Marcar uma etapa somente após cumprir seus critérios de conclusão e registrar
 - [ ] 1. Fundação e reprodução compartilhada
 - [ ] 2. Comparação e Game Preview — implementação e regressões concluídas, validação manual pendente
 - [ ] 3. Timeline — implementação e regressões concluídas, validação manual pendente
-- [ ] 4. Âncoras direcionais
+- [ ] 4. Âncoras direcionais — implementação e regressões concluídas, validação manual pendente
 - [ ] 5. Eventos sincronizados
 - [ ] 6. Efeitos e partículas
 - [ ] 7. Colisões e janelas de ativação
