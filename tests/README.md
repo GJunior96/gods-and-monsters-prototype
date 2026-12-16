@@ -37,6 +37,10 @@ Consulte `$LASTEXITCODE`: zero indica sucesso. A execução falha em caso de err
   - `test_enemy_lifecycle` verifica a seleção do alvo mais próximo, inclusive sobreposição e desempate pela ordem de registro (F39).
 - `session` cobre cenas isoladas, conexões, troca de cena, três reinícios consecutivos e falha de recarga. Verifica a limpeza de upgrades e modificadores sem depender da aplicação dos efeitos da F01.
 
+### Character Lab
+
+`test_character_lab_maintenance` exercita os controles da cena com animações sintéticas, sem depender de `assets/`. A F30 cobre ícone, tooltip, término sem loop, retomada, navegação manual, direções, velocidade, escala e zoom. A F31 usa arquivos temporários em `user://` para conferir a filtragem e a ordem natural de três sequências de 105 nomes, com e sem zeros à esquerda.
+
 ### Combate
 
 As dez suítes de combate somam 453 verificações permanentes a 60 FPS simulados.

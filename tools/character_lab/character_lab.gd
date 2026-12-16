@@ -52,6 +52,7 @@ func _connect_signals() -> void:
 	direction_selector.item_selected.connect(_on_direction_selected)
 
 	play_pause_button.pressed.connect(_on_play_pause_pressed)
+	character_preview.sprite.animation_finished.connect(_update_play_pause_button)
 	previous_frame_button.pressed.connect(_on_previous_frame_pressed)
 	next_frame_button.pressed.connect(_on_next_frame_pressed)
 

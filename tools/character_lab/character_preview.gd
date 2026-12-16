@@ -114,7 +114,7 @@ func _get_png_files(path: String) -> Array[String]:
 		filename = directory.get_next()
 
 	directory.list_dir_end()
-	result.sort()
+	result.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
 
 	return result
 

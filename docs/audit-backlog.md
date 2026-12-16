@@ -1,6 +1,6 @@
 # Encerramento da auditoria técnica — Gods and Monsters
 
-**Progresso em 16/12/2026** — 16 de 19 pendências técnicas concluídas nas seis branches aprovadas. A próxima prioridade após o encerramento é finalizar o Character Lab, antes de retomar novas funcionalidades de gameplay.
+**Progresso em 16/12/2026** — 18 de 19 pendências técnicas concluídas nas seis branches aprovadas. A próxima prioridade após o encerramento é finalizar o Character Lab, antes de retomar novas funcionalidades de gameplay.
 
 A referência é a auditoria original F01–F43 reconciliada com a `main` em `f180ad64`, após `fix/game-session`, `fix/upgrade-system` e `refactor/attack-runtime`. Os identificadores P01–P17 já foram reconciliados e não constituem uma segunda fila.
 
@@ -39,8 +39,8 @@ A coluna Etapa aponta para o roadmap. Um traço indica que o item não integra a
 | F27 | Eventos sem uso ou com responsabilidades sobrepostas | Resolvido | 4 |
 | F28 | Integração do Character Lab com Resources de animação | Funcionalidade ainda não implementada | — |
 | F29 | Diferença de índices entre frames de origem e reprodução | Risco condicionado à integração | — |
-| F30 | Botão de reprodução desatualizado ao término natural | Pendente | 5 |
-| F31 | Ordenação lexicográfica dos PNGs | Pendente | 5 |
+| F30 | Botão de reprodução desatualizado ao término natural | Resolvido | 5 |
+| F31 | Ordenação lexicográfica dos PNGs | Resolvido | 5 |
 | F32 | Filtragem e ordenação repetidas de âncoras | Otimização condicionada à medição | — |
 | F33 | Estado legado can_attack em WeaponBase | Resolvido | 4 |
 | F34 | Timestamp last_attack_time em AttackData | Resolvido | 4 |
@@ -104,8 +104,8 @@ Preferencialmente após as etapas 1 e 2, que alteram arquivos em comum.
 
 Independente das etapas anteriores. Abrange apenas o preview existente.
 
-- [ ] F30 — Sincronizar o botão com o término natural de uma animação sem loop.
-- [ ] F31 — Garantir ordem numérica em sequências com e sem zeros à esquerda.
+- [x] F30 — Sincronizar o botão com o término natural de uma animação sem loop.
+- [x] F31 — Garantir ordem numérica em sequências com e sem zeros à esquerda.
 
 **Encerramento.** Verificar visualmente reprodução, pausa, término e repetição. Conferir sequências com mais de dez frames e preservar direções, escala, FPS e convenções de renderização. A integração F28 fica para a etapa posterior à auditoria.
 
@@ -157,3 +157,4 @@ Depende da conclusão das cinco etapas anteriores.
 | 16/12/2026 | F16, F17, F26, F43 | `fix/upgrade-progression` sobre `e3f4b4b4` | Godot 4.5.1 headless, editor e 120 frames sem falhas. 612 verificações direcionadas aprovadas, incluindo 52 novas. Pendente a bateria completa pelo desenvolvedor antes do commit e merge. Conferir em jogo atributos iniciais, equipamentos, ataques após upgrades e pausa entre escolhas. |
 | 16/12/2026 | F21, F23, F39 | `perf/enemy-management` sobre `a7dfad9f` | Godot 4.5.1 headless, editor e 120 frames sem falhas. 465 verificações direcionadas aprovadas, incluindo 19 novas. Conferidos cache por cena, desbloqueios, população ativa e mira. Pendentes a bateria completa pelo desenvolvedor e a conferência visual de spawn e seleção de alvos. |
 | 16/12/2026 | F27, F33, F34, F38, F41 | `chore/audit-cleanup` sobre `a37f07dd` | Godot 4.5.1 headless, editor e 120 frames sem falhas. 197 verificações direcionadas aprovadas. Sem referências residuais nos scripts, cenas e Resources ou impressão por ataque nos testes de execução e cooldown. Pendentes a bateria completa pelo desenvolvedor e a conferência visual de ataques, equipamentos e escolhas de upgrade. |
+| 16/12/2026 | F30, F31 | `fix/character-lab-maintenance` sobre `1233e85d` | Godot 4.5.1, 21 verificações aprovadas, editor e 120 frames sem falhas. Ordenação conferida com 315 nomes. Inspeção visual de capturas renderizadas da caminhada de Shogar nas oito direções, término em 43/43, retomada, pausa, loop, zoom e velocidade. Bateria completa pendente pelo desenvolvedor. |
