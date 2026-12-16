@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3 uid="uid://ctkjvar57gfbk"]
+[gd_scene load_steps=12 format=3 uid="uid://ctkjvar57gfbk"]
 
 [ext_resource type="PackedScene" uid="uid://ua6esb6vwds6" path="res://tools/character_lab/character_preview.tscn" id="1_dtc7m"]
 [ext_resource type="Script" uid="uid://dpb12r8f3bs5m" path="res://tools/character_lab/character_lab.gd" id="1_lvml8"]
@@ -8,6 +8,8 @@
 [ext_resource type="Script" path="res://tools/character_lab/preview_display.gd" id="5_display"]
 [ext_resource type="Script" path="res://tools/character_lab/preview_guides.gd" id="6_guides"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="7_player"]
+
+[ext_resource type="Script" path="res://tools/character_lab/animation_timeline.gd" id="8_timeline"]
 
 [sub_resource type="StyleBoxFlat" id="Panel"]
 bg_color = Color(0.085, 0.109, 0.16, 1)
@@ -78,107 +80,117 @@ toggle_mode = true
 unique_name_in_owner = true
 size_flags_horizontal = 3
 
-[node name="Workspace" type="HSplitContainer" parent="UI/PanelContainer/Layout"]
+[node name="TimelineToggle" type="Button" parent="UI/PanelContainer/Layout/Modes"]
+unique_name_in_owner = true
+text = "Timeline"
+toggle_mode = true
+button_pressed = true
+
+[node name="TimeSplit" type="VSplitContainer" parent="UI/PanelContainer/Layout"]
 unique_name_in_owner = true
 size_flags_vertical = 3
 
-[node name="Selection" type="PanelContainer" parent="UI/PanelContainer/Layout/Workspace"]
+[node name="Workspace" type="HSplitContainer" parent="UI/PanelContainer/Layout/TimeSplit"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+
+[node name="Selection" type="PanelContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(146, 0)
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 0.18
 
-[node name="SelectorsScroll" type="ScrollContainer" parent="UI/PanelContainer/Layout/Workspace/Selection"]
+[node name="SelectorsScroll" type="ScrollContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection"]
 unique_name_in_owner = true
 horizontal_scroll_mode = 0
 
-[node name="Selectors" type="VBoxContainer" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll"]
+[node name="Selectors" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
 
-[node name="SlotTitle" type="Label" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="SlotTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 text = "COMPARAÇÃO"
 theme_override_colors/font_color = Color(0.48, 0.75, 1, 1)
 
-[node name="Slots" type="OptionButton" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="Slots" type="OptionButton" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 
-[node name="SlotActions" type="HBoxContainer" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="SlotActions" type="HBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 
-[node name="AddSlot" type="Button" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors/SlotActions"]
+[node name="AddSlot" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/SlotActions"]
 unique_name_in_owner = true
 text = "+ Adicionar"
 size_flags_horizontal = 3
 
-[node name="RemoveSlot" type="Button" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors/SlotActions"]
+[node name="RemoveSlot" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/SlotActions"]
 unique_name_in_owner = true
 text = "−"
 tooltip_text = "Remover seleção"
 
-[node name="SelectionTitle" type="Label" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="SelectionTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 text = "PERSONAGEM"
 theme_override_colors/font_color = Color(0.48, 0.75, 1, 1)
 
-[node name="CharacterSelector" type="OptionButton" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="CharacterSelector" type="OptionButton" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 fit_to_longest_item = false
 
-[node name="ActionTitle" type="Label" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="ActionTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 text = "Animação"
 
-[node name="AnimationSelector" type="OptionButton" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="AnimationSelector" type="OptionButton" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 fit_to_longest_item = false
 
-[node name="DirectionTitle" type="Label" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="DirectionTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 text = "Direção"
 
-[node name="DirectionSelector" type="OptionButton" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="DirectionSelector" type="OptionButton" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 
-[node name="Separate" type="HSeparator" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="Separate" type="HSeparator" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 
-[node name="FpsTitle" type="Label" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="FpsTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 text = "FPS da animação"
 
-[node name="FPS" type="SpinBox" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="FPS" type="SpinBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 min_value = 1.0
 max_value = 120.0
 value = 24.0
 
-[node name="Save" type="Button" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="Save" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 text = "Salvar"
 
-[node name="Discard" type="Button" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="Discard" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 text = "Descartar"
 
-[node name="Status" type="Label" parent="UI/PanelContainer/Layout/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="Status" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 text = ""
 autowrap_mode = 2
 
-[node name="MainSplit" type="HSplitContainer" parent="UI/PanelContainer/Layout/Workspace"]
+[node name="MainSplit" type="HSplitContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 0.82
 
-[node name="Center" type="VBoxContainer" parent="UI/PanelContainer/Layout/Workspace/MainSplit"]
+[node name="Center" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
 custom_minimum_size = Vector2(260, 0)
 size_flags_stretch_ratio = 0.78
 
-[node name="Display" type="Control" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center"]
+[node name="Display" type="Control" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center"]
 unique_name_in_owner = true
 size_flags_vertical = 3
 clip_contents = true
@@ -186,26 +198,26 @@ custom_minimum_size = Vector2(0, 80)
 script = ExtResource("5_display")
 camera_scene = ExtResource("7_player")
 
-[node name="Screen" type="SubViewportContainer" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Display"]
+[node name="Screen" type="SubViewportContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center/Display"]
 unique_name_in_owner = true
 texture_filter = 1
 mouse_filter = 2
 
-[node name="World" type="SubViewport" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Display/Screen"]
+[node name="World" type="SubViewport" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center/Display/Screen"]
 unique_name_in_owner = true
 size = Vector2i(320, 180)
 render_target_update_mode = 4
 transparent_bg = true
 canvas_item_default_texture_filter = 0
 
-[node name="Camera2D" type="Camera2D" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Display/Screen/World"]
+[node name="Camera2D" type="Camera2D" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center/Display/Screen/World"]
 unique_name_in_owner = true
 
-[node name="CharacterPreview" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Display/Screen/World" instance=ExtResource("1_dtc7m")]
+[node name="CharacterPreview" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center/Display/Screen/World" instance=ExtResource("1_dtc7m")]
 unique_name_in_owner = true
 character_path = ""
 
-[node name="Guides" type="Control" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Display"]
+[node name="Guides" type="Control" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center/Display"]
 unique_name_in_owner = true
 show_behind_parent = true
 anchors_preset = 15
@@ -216,30 +228,36 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("6_guides")
 
-[node name="Transport" type="PanelContainer" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center"]
+[node name="PlaybackScroll" type="ScrollContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center"]
+unique_name_in_owner = true
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 0
+
+[node name="Transport" type="PanelContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center/PlaybackScroll"]
+size_flags_horizontal = 3
 unique_name_in_owner = true
 
-[node name="Playback" type="VBoxContainer" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport"]
+[node name="Playback" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center/PlaybackScroll/Transport"]
 unique_name_in_owner = true
 
-[node name="FrameRow" type="HBoxContainer" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport/Playback"]
+[node name="FrameRow" type="HBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center/PlaybackScroll/Transport/Playback"]
 unique_name_in_owner = true
 
-[node name="FrameLabel" type="Label" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport/Playback/FrameRow"]
+[node name="FrameLabel" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center/PlaybackScroll/Transport/Playback/FrameRow"]
 unique_name_in_owner = true
 text = "Frame: 1 / 1"
 custom_minimum_size = Vector2(118, 0)
 
-[node name="FrameSlider" type="HSlider" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport/Playback/FrameRow"]
+[node name="FrameSlider" type="HSlider" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center/PlaybackScroll/Transport/Playback/FrameRow"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
 custom_minimum_size = Vector2(100, 22)
 
-[node name="FrameControls" type="HBoxContainer" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport/Playback"]
+[node name="FrameControls" type="HBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center/PlaybackScroll/Transport/Playback"]
 unique_name_in_owner = true
 alignment = 1
 
-[node name="PreviousFrame" type="Button" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport/Playback/FrameControls"]
+[node name="PreviousFrame" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center/PlaybackScroll/Transport/Playback/FrameControls"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(34, 28)
 expand_icon = true
@@ -247,14 +265,14 @@ icon_alignment = 1
 tooltip_text = "Anterior"
 icon = ExtResource("3_8cus2")
 
-[node name="PlayPauseButton" type="Button" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport/Playback/FrameControls"]
+[node name="PlayPauseButton" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center/PlaybackScroll/Transport/Playback/FrameControls"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(34, 28)
 expand_icon = true
 icon_alignment = 1
 tooltip_text = "Reproduzir"
 
-[node name="NextFrame" type="Button" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport/Playback/FrameControls"]
+[node name="NextFrame" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center/PlaybackScroll/Transport/Playback/FrameControls"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(34, 28)
 expand_icon = true
@@ -262,125 +280,282 @@ icon_alignment = 1
 tooltip_text = "Próximo"
 icon = ExtResource("4_w7ggj")
 
-[node name="LoopCheckBox" type="CheckBox" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport/Playback/FrameControls"]
+[node name="LoopCheckBox" type="CheckBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center/PlaybackScroll/Transport/Playback/FrameControls"]
 unique_name_in_owner = true
 text = "Repetir"
 
-[node name="SpeedRow" type="HBoxContainer" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport/Playback"]
+[node name="SpeedRow" type="HBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center/PlaybackScroll/Transport/Playback"]
 unique_name_in_owner = true
 
-[node name="SpeedLabel" type="Label" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport/Playback/SpeedRow"]
+[node name="SpeedLabel" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center/PlaybackScroll/Transport/Playback/SpeedRow"]
 unique_name_in_owner = true
 text = ""
 custom_minimum_size = Vector2(118, 0)
 
-[node name="SpeedSlider" type="HSlider" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport/Playback/SpeedRow"]
+[node name="SpeedSlider" type="HSlider" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center/PlaybackScroll/Transport/Playback/SpeedRow"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
 custom_minimum_size = Vector2(100, 22)
 
-[node name="ZoomRow" type="HBoxContainer" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport/Playback"]
+[node name="ZoomRow" type="HBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center/PlaybackScroll/Transport/Playback"]
 unique_name_in_owner = true
 
-[node name="ZoomLabel" type="Label" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport/Playback/ZoomRow"]
+[node name="ZoomLabel" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center/PlaybackScroll/Transport/Playback/ZoomRow"]
 unique_name_in_owner = true
 mouse_filter = 1
 tooltip_text = "Roda para zoom · Arraste com o botão central para mover · Clique duplo central para recentralizar"
 text = ""
 custom_minimum_size = Vector2(118, 0)
 
-[node name="ZoomSlider" type="HSlider" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Center/Transport/Playback/ZoomRow"]
+[node name="ZoomSlider" type="HSlider" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center/PlaybackScroll/Transport/Playback/ZoomRow"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
 custom_minimum_size = Vector2(100, 22)
 
-[node name="Inspector" type="PanelContainer" parent="UI/PanelContainer/Layout/Workspace/MainSplit"]
+[node name="Inspector" type="PanelContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(152, 0)
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 0.22
 
-[node name="PropertiesScroll" type="ScrollContainer" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector"]
+[node name="PropertiesScroll" type="ScrollContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector"]
 unique_name_in_owner = true
 horizontal_scroll_mode = 0
 
-[node name="Properties" type="VBoxContainer" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll"]
+[node name="Properties" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
 
-[node name="InspectorTitle" type="Label" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties"]
+[node name="InspectorTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties"]
 unique_name_in_owner = true
 text = "INSPECTOR"
 theme_override_colors/font_color = Color(0.48, 0.75, 1, 1)
 
-[node name="Info" type="Label" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties"]
+[node name="Info" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties"]
 unique_name_in_owner = true
 text = ""
 autowrap_mode = 2
 
-[node name="EditSettings" type="VBoxContainer" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties"]
+[node name="EditSettings" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties"]
 unique_name_in_owner = true
 
-[node name="PositionXTitle" type="Label" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EditSettings"]
+[node name="PositionXTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EditSettings"]
 unique_name_in_owner = true
 text = "Posição X (px)"
 autowrap_mode = 2
 
-[node name="PositionX" type="SpinBox" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EditSettings"]
+[node name="PositionX" type="SpinBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EditSettings"]
 unique_name_in_owner = true
 min_value = -10000.0
 max_value = 10000.0
 
-[node name="GroundTitle" type="Label" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EditSettings"]
+[node name="GroundTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EditSettings"]
 unique_name_in_owner = true
 text = "Chão Y (px do centro)"
 autowrap_mode = 2
 
-[node name="Ground" type="SpinBox" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EditSettings"]
+[node name="Ground" type="SpinBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EditSettings"]
 unique_name_in_owner = true
 min_value = -10000.0
 max_value = 10000.0
 
-[node name="Line" type="HSeparator" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EditSettings"]
+[node name="Line" type="HSeparator" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EditSettings"]
 unique_name_in_owner = true
 
-[node name="GuidesTitle" type="Label" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EditSettings"]
+[node name="GuidesTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EditSettings"]
 unique_name_in_owner = true
 text = "VISUALIZAÇÃO"
 theme_override_colors/font_color = Color(0.48, 0.75, 1, 1)
 
-[node name="Grid" type="CheckBox" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EditSettings"]
+[node name="Grid" type="CheckBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EditSettings"]
 unique_name_in_owner = true
 text = "Grade"
 button_pressed = true
 
-[node name="FloorLine" type="CheckBox" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EditSettings"]
+[node name="FloorLine" type="CheckBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EditSettings"]
 unique_name_in_owner = true
 text = "Linha de chão"
 button_pressed = true
 
-[node name="Ruler" type="CheckBox" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EditSettings"]
+[node name="Ruler" type="CheckBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EditSettings"]
 unique_name_in_owner = true
 text = "Régua (m / px)"
 button_pressed = true
 
-[node name="GameSettings" type="VBoxContainer" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties"]
+[node name="GameSettings" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties"]
 unique_name_in_owner = true
 
-[node name="GameInfo" type="Label" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/GameSettings"]
+[node name="GameInfo" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/GameSettings"]
 unique_name_in_owner = true
 text = ""
 autowrap_mode = 2
 
-[node name="ScaleTitle" type="Label" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/GameSettings"]
+[node name="ScaleTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/GameSettings"]
 unique_name_in_owner = true
 text = "Apresentação"
 
-[node name="Presentation" type="OptionButton" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/GameSettings"]
+[node name="Presentation" type="OptionButton" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/GameSettings"]
 unique_name_in_owner = true
 fit_to_longest_item = false
 
-[node name="ScaleInfo" type="Label" parent="UI/PanelContainer/Layout/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/GameSettings"]
+[node name="ScaleInfo" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/GameSettings"]
 unique_name_in_owner = true
 text = ""
 autowrap_mode = 2
+
+[node name="SegmentInspector" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties"]
+unique_name_in_owner = true
+visible = false
+
+[node name="StartFrameTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/SegmentInspector"]
+unique_name_in_owner = true
+text = "Frame inicial"
+autowrap_mode = 2
+
+[node name="StartFrame" type="SpinBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/SegmentInspector"]
+unique_name_in_owner = true
+min_value = 1
+max_value = 10000
+step = 1
+
+[node name="EndFrameTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/SegmentInspector"]
+unique_name_in_owner = true
+text = "Frame final"
+autowrap_mode = 2
+
+[node name="EndFrame" type="SpinBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/SegmentInspector"]
+unique_name_in_owner = true
+min_value = 1
+max_value = 10000
+step = 1
+
+[node name="InitialSpeedTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/SegmentInspector"]
+unique_name_in_owner = true
+text = "Velocidade inicial ×"
+autowrap_mode = 2
+
+[node name="InitialSpeed" type="SpinBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/SegmentInspector"]
+unique_name_in_owner = true
+min_value = 0.01
+max_value = 20
+step = 0.01
+
+[node name="FinalSpeedTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/SegmentInspector"]
+unique_name_in_owner = true
+text = "Velocidade final ×"
+autowrap_mode = 2
+
+[node name="FinalSpeed" type="SpinBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/SegmentInspector"]
+unique_name_in_owner = true
+min_value = 0.01
+max_value = 20
+step = 0.01
+
+[node name="CurveTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/SegmentInspector"]
+unique_name_in_owner = true
+text = "Curva"
+autowrap_mode = 2
+
+[node name="Curve" type="OptionButton" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/SegmentInspector"]
+unique_name_in_owner = true
+fit_to_longest_item = false
+
+[node name="RepeatModeTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/SegmentInspector"]
+unique_name_in_owner = true
+text = "Repetir por"
+autowrap_mode = 2
+
+[node name="RepeatMode" type="OptionButton" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/SegmentInspector"]
+unique_name_in_owner = true
+fit_to_longest_item = false
+
+[node name="PassesTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/SegmentInspector"]
+unique_name_in_owner = true
+text = "Passagens"
+autowrap_mode = 2
+
+[node name="Passes" type="SpinBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/SegmentInspector"]
+unique_name_in_owner = true
+min_value = 1
+max_value = 1000
+step = 1
+
+[node name="SecondsTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/SegmentInspector"]
+unique_name_in_owner = true
+text = "Prazo (s)"
+autowrap_mode = 2
+
+[node name="Seconds" type="SpinBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/SegmentInspector"]
+unique_name_in_owner = true
+min_value = 0.01
+max_value = 3600
+step = 0.01
+
+[node name="RampTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/SegmentInspector"]
+unique_name_in_owner = true
+text = "Aceleração"
+autowrap_mode = 2
+
+[node name="Ramp" type="OptionButton" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/SegmentInspector"]
+unique_name_in_owner = true
+fit_to_longest_item = false
+
+[node name="SegmentDuration" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/SegmentInspector"]
+unique_name_in_owner = true
+text = ""
+autowrap_mode = 2
+
+[node name="RemoveSegment" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/SegmentInspector"]
+unique_name_in_owner = true
+text = "Remover segmento"
+
+[node name="CloseSegment" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/SegmentInspector"]
+unique_name_in_owner = true
+text = "Voltar ao personagem"
+
+[node name="TimelinePanel" type="PanelContainer" parent="UI/PanelContainer/Layout/TimeSplit"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.23
+
+[node name="TimelineLayout" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel"]
+unique_name_in_owner = true
+
+[node name="TimelineHeader" type="HBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout"]
+unique_name_in_owner = true
+alignment = 1
+
+[node name="TimelineTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout/TimelineHeader"]
+unique_name_in_owner = true
+text = "Segmentos"
+theme_override_colors/font_color = Color(0.48, 0.75, 1, 1)
+
+[node name="CreateSegment" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout/TimelineHeader"]
+unique_name_in_owner = true
+text = "+ Segmento"
+
+[node name="PlaybackMode" type="OptionButton" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout/TimelineHeader"]
+unique_name_in_owner = true
+
+[node name="Durations" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout/TimelineHeader"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+horizontal_alignment = 2
+clip_text = true
+
+[node name="TimeStatus" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout"]
+unique_name_in_owner = true
+clip_text = true
+
+[node name="TimeScroll" type="ScrollContainer" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 74)
+vertical_scroll_mode = 0
+
+[node name="Timeline" type="Control" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout/TimeScroll"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_default_cursor_shape = 2
+script = ExtResource("8_timeline")

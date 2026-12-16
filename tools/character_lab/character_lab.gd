@@ -56,6 +56,7 @@ func _ready() -> void:
 		if DisplayServer.get_name() != "headless":
 			window.mode = Window.MODE_MAXIMIZED
 	guides.density = pixels_per_meter
+	%TimelineToggle.set_pressed_no_signal(get_viewport_rect().size.y >= 450)
 	guides.previews = previews
 	for title in ["Actual Size", "Integer Scale", "Fit to Viewport"]:
 		%Presentation.add_item(title)
@@ -72,6 +73,10 @@ func _process(_delta: float) -> void:
 
 
 func _connect_signals() -> void:
+	get_viewport().size_changed.connect(_fit_playback_bar)
+	%TimelineToggle.toggled.connect(_toggle_timeline)
+	%Timeline.navigated.connect(_update_play_pause_button)
+	%Timeline.segments_changed.connect(_on_segments_changed)
 	%Edit.pressed.connect(_set_mode.bind(Mode.EDIT))
 	%Compare.pressed.connect(_set_mode.bind(Mode.COMPARE))
 	%GamePreview.pressed.connect(_set_mode.bind(Mode.GAME))
@@ -286,6 +291,7 @@ func _update_play_pause_button() -> void:
 
 
 func _update_frame_controls() -> void:
+	%Timeline.bind_preview(character_preview, mode == Mode.EDIT)
 	var total: int = character_preview.get_frame_count()
 
 	frame_slider.min_value = 0
@@ -412,7 +418,27 @@ func _set_mode(next: Mode) -> void:
 	%PositionX.visible = mode == Mode.COMPARE
 	%PositionXTitle.visible = mode == Mode.COMPARE
 	%InspectorTitle.text = "GAME PREVIEW" if mode == Mode.GAME else "INSPECTOR"
+	%TimelineToggle.visible = mode != Mode.COMPARE
+	_toggle_timeline(%TimelineToggle.button_pressed)
 	_refresh_slots()
+
+
+func _toggle_timeline(enabled: bool) -> void:
+	%TimelinePanel.visible = enabled and mode != Mode.COMPARE
+	_fit_playback_bar()
+	%Timeline.bind_preview(character_preview, mode == Mode.EDIT)
+
+
+func _fit_playback_bar() -> void:
+	var compact: bool = %TimelinePanel.visible and get_viewport_rect().size.y < 440
+	%PlaybackScroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if compact else ScrollContainer.SCROLL_MODE_DISABLED
+	%PlaybackScroll.custom_minimum_size.y = 58 if compact else 0
+
+
+func _on_segments_changed() -> void:
+	_share_changes(false, true)
+	_update_save_controls()
+	_update_play_pause_button()
 
 
 func _present(index: int) -> void:
@@ -521,12 +547,14 @@ func _adopt_working_copy() -> void:
 			return
 
 
-func _share_changes(restore: bool = false) -> void:
+func _share_changes(restore: bool = false, segments_changed: bool = false) -> void:
 	for item in previews:
 		if item == character_preview or item.character_path != character_preview.character_path:
 			continue
 		item.config = character_preview.config
 		item.dirty = character_preview.dirty
 		item.sprite.position.y = -item.config.ground_y
+		if restore or (segments_changed and item.current_action == character_preview.current_action):
+			item.player.update_timeline(item.config.get_animation(item.current_action))
 		if restore:
 			item.restore_action_settings()

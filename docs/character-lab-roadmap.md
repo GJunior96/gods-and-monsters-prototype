@@ -132,6 +132,15 @@ A ordem abaixo é a sequência de entrega. As dependências indicam quais capaci
 - É possível editar intervalos, velocidades, curvas e repetição por quantidade ou duração. Os dois modos de aceleração produzem progressões distintas e a duração expirada conclui a passagem atual por padrão.
 - A configuração existente de `storm_eye` percorre 1–22, depois 23–102 três vezes e finalmente 103–105 uma vez, encerrando sem loop. A curva intermediária respeita Ease In e velocidade final de 6×.
 
+**Comportamento implementado na etapa 3**
+
+- Em Edit, abrir ou recolher o painel inferior pelo botão Timeline. Clicar na régua pausa a reprodução e posiciona o indicador no frame de origem. Selecionar um bloco abre suas propriedades no Inspector. O botão de criação usa o intervalo livre a partir do indicador ou o primeiro espaço disponível. Para inserir em uma ação já coberta, reduzir ou remover um bloco. Lacunas rodam a 1×.
+- A régua usa frames de origem a partir de 1. O indicador retorna ao início do segmento em cada passagem, enquanto o tempo efetivo do ciclo continua avançando. Buscar dentro do mesmo segmento conserva a passagem atual. Entrar em outro segmento pela régua seleciona a primeira passagem.
+- Original usa a sequência natural no FPS base. Configurada aplica os segmentos. As durações representam um ciclo a 1×, sem o multiplicador temporário do preview. Compare oculta o painel e Game Preview permite consultar a trilha sem editar segmentos.
+- O `CharacterAnimationPlayer` integra a curva de velocidade no tempo para calcular o avanço e a duração. Por padrão, a quantidade indica o total de passagens e a curva reinicia em cada uma. No modo contínuo por duração, a velocidade final permanece até a passagem em curso terminar. As edições usam a cópia de trabalho e exigem salvamento explícito.
+
+**Validação da etapa 3** — No Godot 4.5.1, as quatro suítes do Lab passaram em 163 verificações, incluindo 77 da timeline. Editor e inicialização headless concluídos. Em `storm_eye`, a 24 FPS, foram confirmadas 265 ocorrências de frames, duração original de 4,375 s e efetiva de aproximadamente 4,792 s. Capturas renderizadas em 1200 × 720 e 640 × 360 permitiram revisar o painel e o layout compacto. A avaliação manual da navegação, fluidez e edição no Inspector permanece pendente.
+
 ### 4. `feat/character-lab-anchors`
 
 **Dependências** — Etapas 2 e 3.
@@ -200,7 +209,7 @@ Marcar uma etapa somente após cumprir seus critérios de conclusão e registrar
 - [x] Levantamento arquitetural, escopo e roadmap aprovados
 - [ ] 1. Fundação e reprodução compartilhada
 - [ ] 2. Comparação e Game Preview — implementação e regressões concluídas, validação manual pendente
-- [ ] 3. Timeline
+- [ ] 3. Timeline — implementação e regressões concluídas, validação manual pendente
 - [ ] 4. Âncoras direcionais
 - [ ] 5. Eventos sincronizados
 - [ ] 6. Efeitos e partículas

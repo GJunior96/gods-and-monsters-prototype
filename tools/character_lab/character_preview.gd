@@ -235,19 +235,35 @@ func edit_ground(value: float) -> void:
 	dirty = true
 
 
-func edit_settings(fps: float, loop: bool) -> void:
-	if current_action.is_empty() or config_path.is_empty():
-		return
+func _working_action() -> AnimationConfig:
 	var action := config.get_animation(current_action)
 	if action == null:
 		action = AnimationConfig.new()
 		action.action_name = current_action
+		action.base_fps = player.fps
+		action.loop = player.loop
 		config.animations.append(action)
 	elif not action.resource_path.is_empty():
 		# Editar uma ação externa não deve alterar o Resource compartilhado.
 		var index := config.animations.find(action)
 		action = action.duplicate() as AnimationConfig
 		config.animations[index] = action
+	return action
+
+
+func replace_segments(segments: Array[AnimationSegment]) -> void:
+	if current_action.is_empty() or config_path.is_empty():
+		return
+	var action := _working_action()
+	action.segments = segments
+	player.update_timeline(action)
+	dirty = true
+
+
+func edit_settings(fps: float, loop: bool) -> void:
+	if current_action.is_empty() or config_path.is_empty():
+		return
+	var action := _working_action()
 	action.base_fps = fps
 	action.loop = loop
 	player.set_fps(fps)
