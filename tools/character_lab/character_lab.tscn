@@ -54,20 +54,20 @@ theme_override_constants/separation = 5
 
 [node name="Title" type="Label" parent="UI/PanelContainer/MarginContainer/VBoxContainer"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "CHARACTER LAB"
 
 [node name="CharacterSelector" type="OptionButton" parent="UI/PanelContainer/MarginContainer/VBoxContainer"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 10
 
 [node name="AnimationSelector" type="OptionButton" parent="UI/PanelContainer/MarginContainer/VBoxContainer"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 10
 
 [node name="DirectionSelector" type="OptionButton" parent="UI/PanelContainer/MarginContainer/VBoxContainer"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 10
 
 [node name="FrameLabel" type="Label" parent="UI/PanelContainer/MarginContainer/VBoxContainer"]
 layout_mode = 2
@@ -109,16 +109,26 @@ theme_override_font_sizes/font_size = 12
 icon_alignment = 1
 expand_icon = true
 
+[node name="LoopCheckBox" type="CheckBox" parent="UI/PanelContainer/MarginContainer/VBoxContainer/FrameControls"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+button_pressed = true
+text = "Repetir"
+
 [node name="ZoomRow" type="HBoxContainer" parent="UI/PanelContainer/MarginContainer/VBoxContainer"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
 [node name="ZoomLabel" type="Label" parent="UI/PanelContainer/MarginContainer/VBoxContainer/ZoomRow"]
 layout_mode = 2
-text = "Zoom 0.65x"
+custom_minimum_size = Vector2(90, 0)
+theme_override_font_sizes/font_size = 10
+text = "Zoom: 0.65x"
 
 [node name="ZoomSlider" type="HSlider" parent="UI/PanelContainer/MarginContainer/VBoxContainer/ZoomRow"]
 layout_mode = 2
+custom_minimum_size = Vector2(100, 22)
+size_flags_horizontal = 3
 min_value = 0.3
 max_value = 2.0
 step = 0.05
@@ -128,25 +138,46 @@ value = 0.6499999999999999
 layout_mode = 2
 theme_override_constants/separation = 6
 
+[node name="SpeedLabel" type="Label" parent="UI/PanelContainer/MarginContainer/VBoxContainer/SpeedRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(90, 0)
+theme_override_font_sizes/font_size = 10
+text = "Velocidade: 1.00x"
+
 [node name="SpeedSlider" type="HSlider" parent="UI/PanelContainer/MarginContainer/VBoxContainer/SpeedRow"]
 layout_mode = 2
 size_flags_horizontal = 3
+custom_minimum_size = Vector2(100, 22)
 min_value = 0.25
 max_value = 6.0
 step = 0.25
 value = 1.0
 
-[node name="SpeedLabel" type="Label" parent="UI/PanelContainer/MarginContainer/VBoxContainer/SpeedRow"]
+[node name="Settings" type="HBoxContainer" parent="UI/PanelContainer/MarginContainer/VBoxContainer"]
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 10
-text = "Speed 1.00x"
 
-[node name="LoopCheckBox" type="CheckBox" parent="UI/PanelContainer/MarginContainer/VBoxContainer"]
+[node name="FPS" type="SpinBox" parent="UI/PanelContainer/MarginContainer/VBoxContainer/Settings"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
-button_pressed = true
-text = "Repeat animation"
+min_value = 1.0
+max_value = 120.0
+value = 24.0
+suffix = "FPS"
+theme_override_font_sizes/font_size = 10
+
+[node name="Save" type="Button" parent="UI/PanelContainer/MarginContainer/VBoxContainer/Settings"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "Salvar"
+
+[node name="Discard" type="Button" parent="UI/PanelContainer/MarginContainer/VBoxContainer/Settings"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "Descartar"
+
+[node name="Status" type="Label" parent="UI/PanelContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+autowrap_mode = 2
 
 [node name="BackgroundLayer" type="CanvasLayer" parent="."]
 layer = -1

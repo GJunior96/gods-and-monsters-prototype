@@ -21,7 +21,12 @@ extends Node2D
 
 @onready var speed_label: Label = $UI/PanelContainer/MarginContainer/VBoxContainer/SpeedRow/SpeedLabel
 @onready var speed_slider: HSlider = $UI/PanelContainer/MarginContainer/VBoxContainer/SpeedRow/SpeedSlider
-@onready var loop_checkbox: CheckBox = $UI/PanelContainer/MarginContainer/VBoxContainer/LoopCheckBox
+@onready var loop_checkbox: CheckBox = $UI/PanelContainer/MarginContainer/VBoxContainer/FrameControls/LoopCheckBox
+
+@onready var fps_input: SpinBox = $UI/PanelContainer/MarginContainer/VBoxContainer/Settings/FPS
+@onready var save_button: Button = $UI/PanelContainer/MarginContainer/VBoxContainer/Settings/Save
+@onready var discard_button: Button = $UI/PanelContainer/MarginContainer/VBoxContainer/Settings/Discard
+@onready var status: Label = $UI/PanelContainer/MarginContainer/VBoxContainer/Status
 
 const ICON_PLAY: Texture2D = preload("res://tools/character_lab/icons/play.svg")
 const ICON_PAUSE: Texture2D = preload("res://tools/character_lab/icons/pause.svg")
@@ -52,7 +57,10 @@ func _connect_signals() -> void:
 	direction_selector.item_selected.connect(_on_direction_selected)
 
 	play_pause_button.pressed.connect(_on_play_pause_pressed)
-	character_preview.sprite.animation_finished.connect(_update_play_pause_button)
+	character_preview.player.finished.connect(_update_play_pause_button)
+	fps_input.value_changed.connect(_on_fps_changed)
+	save_button.pressed.connect(_save)
+	discard_button.pressed.connect(_discard)
 	previous_frame_button.pressed.connect(_on_previous_frame_pressed)
 	next_frame_button.pressed.connect(_on_next_frame_pressed)
 
@@ -113,7 +121,8 @@ func _select_character(index: int) -> void:
 	if index < 0 or index >= character_paths.size():
 		return
 
-	character_preview.load_character(character_paths[index])
+	if character_preview.character_path != character_paths[index]:
+		character_preview.load_character(character_paths[index])
 	_update_animation_selector()
 	_apply_playback_settings()
 	_update_play_pause_button()
@@ -245,6 +254,8 @@ func _update_frame_controls() -> void:
 	var total: int = character_preview.get_frame_count()
 
 	frame_slider.min_value = 0
+	# Reduzir o limite do slider pode emitir value_changed e pausar a nova ação.
+	frame_slider.set_value_no_signal(0)
 	frame_slider.max_value = maxi(0, total - 1)
 	frame_slider.step = 1
 
@@ -259,10 +270,10 @@ func _update_frame_display() -> void:
 		frame_slider.set_value_no_signal(0)
 		return
 
-	var current: int = character_preview.sprite.frame
+	var current: int = character_preview.player.source_frame()
 
-	frame_label.text = "Frame: %d / %d" % [current + 1, total]
-	frame_slider.set_value_no_signal(current)
+	frame_label.text = "Frame: %d / %d" % [current, total]
+	frame_slider.set_value_no_signal(current - 1)
 
 
 func _on_frame_slider_changed(value: float) -> void:
@@ -274,7 +285,7 @@ func _on_frame_slider_changed(value: float) -> void:
 	character_preview.pause()
 
 	var target_frame: int = clampi(int(value), 0, total - 1)
-	character_preview.sprite.frame = target_frame
+	character_preview.player.seek(target_frame + 1)
 
 	_update_play_pause_button()
 	_update_frame_display()
@@ -292,8 +303,43 @@ func _on_speed_changed(value: float) -> void:
 
 func _on_loop_toggled(enabled: bool) -> void:
 	character_preview.set_loop_enabled(enabled)
+	_edit_settings()
+
+
+func _on_fps_changed(_value: float) -> void:
+	_edit_settings()
+
+
+func _edit_settings() -> void:
+	character_preview.edit_settings(fps_input.value, loop_checkbox.button_pressed)
+	_update_save_controls()
 
 
 func _apply_playback_settings() -> void:
 	character_preview.set_playback_speed(speed_slider.value)
-	character_preview.set_loop_enabled(loop_checkbox.button_pressed)
+	loop_checkbox.set_pressed_no_signal(character_preview.player.loop)
+	fps_input.set_value_no_signal(character_preview.player.fps)
+	_update_save_controls()
+
+
+func _update_save_controls() -> void:
+	var pending := character_preview.dirty
+	save_button.disabled = not pending
+	discard_button.disabled = not pending
+	character_selector.disabled = pending
+	status.text = "Salve ou descarte antes de trocar." if pending else ""
+	if character_preview.config_path.is_empty() and not character_paths.is_empty():
+		status.text = "Configuração inválida. Gravação bloqueada."
+
+
+func _save() -> void:
+	var result := character_preview.save_changes()
+	_update_save_controls()
+	status.text = "Configuração salva." if result == OK else error_string(result)
+
+
+func _discard() -> void:
+	character_preview.discard_changes()
+	_apply_playback_settings()
+	_update_play_pause_button()
+	_update_frame_controls()

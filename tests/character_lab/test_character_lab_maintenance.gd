@@ -32,6 +32,8 @@ func _ready() -> void:
 	var lab := scene as TestLab
 	test_order(lab.character_preview)
 	await test_controls(lab)
+	await frames(2)
+	test_zoom_layout(lab)
 	finish()
 
 
@@ -90,3 +92,21 @@ func test_controls(lab: TestLab) -> void:
 		check(sprite.animation == StringName("walk_" + lab.DIRECTIONS[i]) and sprite.is_playing(), "direction")
 	check(sprite.speed_scale == 1.5 and lab.camera.zoom == Vector2.ONE * 1.25, "speed and zoom")
 	check(sprite.scale == scale_before and sprite.sprite_frames.get_animation_speed(sprite.animation) == 12.0, "scale and FPS")
+
+
+func test_zoom_layout(lab: TestLab) -> void:
+	var zoom := lab.zoom_slider.get_global_rect()
+	var speed := lab.speed_slider.get_global_rect()
+	check(zoom.size.x >= 100 and zoom.size.y >= 22, "zoom has usable pointer area")
+	check(zoom.position.x == speed.position.x and zoom.size.x == speed.size.x, "aligned sliders")
+	check(not zoom.intersects(lab.zoom_label.get_global_rect()), "zoom label clear of slider")
+	for fraction in [0.15, 0.85]:
+		var point := zoom.position + zoom.size * Vector2(fraction, 0.5)
+		for pressed in [true, false]:
+			var click := InputEventMouseButton.new()
+			click.position = point
+			click.button_index = MOUSE_BUTTON_LEFT
+			click.pressed = pressed
+			get_viewport().push_input(click, true)
+		check(lab.camera.zoom.x < 0.9 if fraction < 0.5 else lab.camera.zoom.x > 1.5,
+			"zoom responds to pointer at both ends")

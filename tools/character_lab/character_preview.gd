@@ -10,6 +10,12 @@ signal animation_changed(action: String, direction: String)
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 
+@onready var player := CharacterAnimationPlayer.new(sprite)
+
+var config := CharacterAnimationConfig.new()
+var config_path := ""
+var dirty := false
+
 const DIRECTIONS := ["s", "se", "e", "ne", "n", "nw", "w", "sw"]
 
 var actions: Array[String] = []
@@ -20,17 +26,20 @@ var current_direction: String = "s"
 func _ready() -> void:
 	load_character(character_path)
 
+func _process(delta: float) -> void:
+	player.advance(delta)
+
+
 func load_character(path: String) -> void:
 	character_path = path
+	config_path = path.path_join("config").path_join(path.get_file() + "_animations.tres")
+	_load_config()
+	sprite.stop()
 	actions.clear()
 	available_directions.clear()
 	current_action = ""
 
-	var frames := SpriteFrames.new()
-
-	for animation_name in frames.get_animation_names():
-		frames.remove_animation(animation_name)
-
+	sprite.sprite_frames = SpriteFrames.new()
 	var root := DirAccess.open(character_path)
 
 	if root == null:
@@ -43,13 +52,11 @@ func load_character(path: String) -> void:
 
 	while action_name != "":
 		if root.current_is_dir() and not action_name.begins_with("."):
-			_load_action(frames, action_name)
+			_discover_action(action_name)
 
 		action_name = root.get_next()
 
 	root.list_dir_end()
-
-	sprite.sprite_frames = frames
 
 	actions.sort()
 
@@ -59,7 +66,7 @@ func load_character(path: String) -> void:
 
 	animations_loaded.emit()
 
-func _load_action(frames: SpriteFrames, action_name: String) -> void:
+func _discover_action(action_name: String) -> void:
 	var action_path := character_path.path_join(action_name)
 	var directions_found: Array[String] = []
 
@@ -69,27 +76,10 @@ func _load_action(frames: SpriteFrames, action_name: String) -> void:
 		if not DirAccess.dir_exists_absolute(direction_path):
 			continue
 
-		var image_files := _get_png_files(direction_path)
-
-		if image_files.is_empty():
-			continue
-
-		var animation_id: String = action_name + "_" + direction
-
-		frames.add_animation(animation_id)
-		frames.set_animation_speed(animation_id, animation_fps)
-		frames.set_animation_loop(animation_id, true)
-
-		for filename in image_files:
-			var texture := load(direction_path.path_join(filename)) as Texture2D
-
-			if texture != null:
-				frames.add_frame(animation_id, texture)
-
-		if frames.get_frame_count(animation_id) > 0:
-			directions_found.append(direction)
-		else:
-			frames.remove_animation(animation_id)
+		for filename in DirAccess.get_files_at(direction_path):
+			if filename.get_extension().to_lower() == "png":
+				directions_found.append(direction)
+				break
 
 	if not directions_found.is_empty():
 		actions.append(action_name)
@@ -137,35 +127,48 @@ func set_animation(action: String, direction: String = "s") -> void:
 	var animation_id: String = action + "_" + direction
 
 	if not sprite.sprite_frames.has_animation(animation_id):
-		return
+		var folder := character_path.path_join(action).path_join(direction)
+		var frames := SpriteFrames.new()
+		frames.remove_animation(&"default")
+		frames.add_animation(animation_id)
+		frames.set_animation_speed(animation_id, animation_fps)
+		for filename in _get_png_files(folder):
+			var texture := load(folder.path_join(filename)) as Texture2D
+			if texture == null:
+				push_error("Character Lab: falha ao carregar " + filename)
+				return
+			frames.add_frame(animation_id, texture)
+		if frames.get_frame_count(animation_id) == 0:
+			return
+		sprite.sprite_frames = frames
 
 	current_action = action
 	current_direction = direction
 
-	sprite.play(animation_id)
+	player.start(animation_id, config.get_animation(action))
 	animation_changed.emit(action, direction)
 
 
 func play() -> void:
-	sprite.play()
+	player.play()
 
 func pause() -> void:
-	sprite.pause()
+	player.pause()
 
 func is_playing() -> bool:
 	return sprite.is_playing()
 
 func next_frame() -> void:
-	sprite.pause()
+	player.pause()
 	var count := sprite.sprite_frames.get_frame_count(sprite.animation)
 	if count > 0:
-		sprite.frame = (sprite.frame + 1) % count
+		player.seek(player.source_frame() % count + 1)
 
 func previous_frame() -> void:
-	sprite.pause()
+	player.pause()
 	var count := sprite.sprite_frames.get_frame_count(sprite.animation)
 	if count > 0:
-		sprite.frame = (sprite.frame - 1 + count) % count
+		player.seek(posmod(player.source_frame() - 2, count) + 1)
 
 func get_frame_count() -> int:
 	if sprite.sprite_frames == null:
@@ -176,17 +179,59 @@ func get_frame_count() -> int:
 
 
 func set_playback_speed(speed: float) -> void:
-	sprite.speed_scale = maxf(speed, 0.01)
+	player.set_speed(speed)
 
 
 func set_loop_enabled(enabled: bool) -> void:
-	if sprite.sprite_frames == null:
-		return
+	if get_frame_count() > 0:
+		player.set_loop(enabled)
 
-	if sprite.animation.is_empty():
-		return
 
-	if not sprite.sprite_frames.has_animation(sprite.animation):
+func _load_config() -> void:
+	dirty = false
+	config = CharacterAnimationConfig.new()
+	config.character_id = character_path.get_file()
+	if not FileAccess.file_exists(config_path):
 		return
+	var saved := ResourceLoader.load(config_path, "", ResourceLoader.CACHE_MODE_IGNORE) as CharacterAnimationConfig
+	if saved == null:
+		push_error("Character Lab: configuração inválida em " + config_path)
+		config_path = ""
+		return
+	config = saved.duplicate_deep(Resource.DEEP_DUPLICATE_INTERNAL) as CharacterAnimationConfig
 
-	sprite.sprite_frames.set_animation_loop(sprite.animation, enabled)
+
+func edit_settings(fps: float, loop: bool) -> void:
+	if current_action.is_empty() or config_path.is_empty():
+		return
+	var action := config.get_animation(current_action)
+	if action == null:
+		action = AnimationConfig.new()
+		action.action_name = current_action
+		config.animations.append(action)
+	elif not action.resource_path.is_empty():
+		# Editar uma ação externa não deve alterar o Resource compartilhado.
+		var index := config.animations.find(action)
+		action = action.duplicate() as AnimationConfig
+		config.animations[index] = action
+	action.base_fps = fps
+	action.loop = loop
+	player.set_fps(fps)
+	player.set_loop(loop)
+	dirty = true
+
+
+func discard_changes() -> void:
+	_load_config()
+	set_animation(current_action, current_direction)
+
+
+func save_changes() -> Error:
+	if config_path.is_empty():
+		return ERR_INVALID_PARAMETER
+	var result := DirAccess.make_dir_recursive_absolute(config_path.get_base_dir())
+	if result == OK:
+		result = ResourceSaver.save(config, config_path)
+	if result == OK:
+		dirty = false
+	return result

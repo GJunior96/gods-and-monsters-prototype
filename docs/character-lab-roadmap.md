@@ -54,6 +54,16 @@ Os Resources de animação já descrevem parte do comportamento desejado. O Lab 
 - Separar corpo físico, hurtbox que recebe acertos e hitbox que os produz. Reaproveitar formas nativas e `ShapeData` conforme o uso. Efeito e hitbox podem referenciar a mesma geometria ou formas independentes.
 - Preservar identidade e cooldown por ataque, isolamento dos acertos por execução e aplicação de modificadores aos ataques elegíveis. Reconstruir dados efetivos sem acumular modificadores nem alterar Resources originais.
 
+### Portabilidade futura
+
+O Character Lab deve atender prioritariamente às necessidades de Gods and Monsters e preservar a possibilidade de extração futura como plugin independente para o Godot.
+
+- Sempre que possível, manter o núcleo de reprodução, edição, configuração e visualização de animações independente dos sistemas específicos do jogo.
+- Evitar dependências desnecessárias de autoloads, caminhos fixos, valores específicos do projeto e sistemas de combate.
+- Manter as integrações de Gods and Monsters separadas das funcionalidades genéricas da ferramenta. Por exemplo, a integração com o jogo fornece as configurações reais de câmera e resolução ao Game Preview.
+
+Não antecipar infraestrutura de plugins, abstrações adicionais ou mecanismos de extensão. A transformação em plugin só será considerada após a validação da ferramenta em Gods and Monsters.
+
 ## Etapas e critérios de conclusão
 
 A ordem abaixo é a sequência de entrega. As dependências indicam quais capacidades precisam estar disponíveis. Cada etapa também deve cumprir os critérios transversais de persistência e validação descritos ao final.
