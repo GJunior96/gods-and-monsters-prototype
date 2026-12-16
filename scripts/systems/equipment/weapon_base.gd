@@ -5,7 +5,6 @@ const USEC_PER_SECOND := 1_000_000
 
 @export var auto_aim := true
 
-var can_attack := true
 var _runtime_data: WeaponData
 var _weapon_revision := -1
 var _attack_last_times: Dictionary[StringName, int] = {}
@@ -82,7 +81,6 @@ func try_attack() -> void:
 
 	for attack: AttackData in ready_attacks:
 		_attack_last_times[attack.attack_id] = _clock_usec
-		print("Executing attack: ", attack.attack_id)
 		attack.pattern.execute(self, player, attack)
 
 	player.on_attack.emit()

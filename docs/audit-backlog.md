@@ -1,6 +1,6 @@
 # Encerramento da auditoria técnica — Gods and Monsters
 
-**Progresso em 16/12/2026** — 11 de 19 pendências técnicas concluídas nas seis branches aprovadas. A próxima prioridade após o encerramento é finalizar o Character Lab, antes de retomar novas funcionalidades de gameplay.
+**Progresso em 16/12/2026** — 16 de 19 pendências técnicas concluídas nas seis branches aprovadas. A próxima prioridade após o encerramento é finalizar o Character Lab, antes de retomar novas funcionalidades de gameplay.
 
 A referência é a auditoria original F01–F43 reconciliada com a `main` em `f180ad64`, após `fix/game-session`, `fix/upgrade-system` e `refactor/attack-runtime`. Os identificadores P01–P17 já foram reconciliados e não constituem uma segunda fila.
 
@@ -36,21 +36,21 @@ A coluna Etapa aponta para o roadmap. Um traço indica que o item não integra a
 | F24 | Estado da sessão preservado no reinício | Resolvido | — |
 | F25 | Acúmulo de telas de upgrade após seleção | Resolvido | — |
 | F26 | Escolhas concorrentes ao ganhar vários níveis | Resolvido | 2 |
-| F27 | Eventos sem uso ou com responsabilidades sobrepostas | Pendente | 4 |
+| F27 | Eventos sem uso ou com responsabilidades sobrepostas | Resolvido | 4 |
 | F28 | Integração do Character Lab com Resources de animação | Funcionalidade ainda não implementada | — |
 | F29 | Diferença de índices entre frames de origem e reprodução | Risco condicionado à integração | — |
 | F30 | Botão de reprodução desatualizado ao término natural | Pendente | 5 |
 | F31 | Ordenação lexicográfica dos PNGs | Pendente | 5 |
 | F32 | Filtragem e ordenação repetidas de âncoras | Otimização condicionada à medição | — |
-| F33 | Estado legado can_attack em WeaponBase | Parcialmente resolvido | 4 |
-| F34 | Timestamp last_attack_time em AttackData | Pendente | 4 |
+| F33 | Estado legado can_attack em WeaponBase | Resolvido | 4 |
+| F34 | Timestamp last_attack_time em AttackData | Resolvido | 4 |
 | F35 | Debug de ataque desatualizado e irrestrito | Resolvido | — |
 | F36 | Carregamento sem validar Resource e tipo | Resolvido | 1 |
 | F37 | Descoberta de Resources na build exportada | Validação pendente | 6 |
-| F38 | Redundâncias no acesso ao slot e no parâmetro _player de equip() | Pendente | 4 |
+| F38 | Redundâncias no acesso ao slot e no parâmetro _player de equip() | Resolvido | 4 |
 | F39 | Distância completa para comparar alvos | Resolvido | 3 |
 | F40 | Condição de grupo duplicada no inimigo. Trecho removido | Obsoleto | — |
-| F41 | Impressão direta residual por ataque em WeaponBase | Parcialmente resolvido | 4 |
+| F41 | Impressão direta residual por ataque em WeaponBase | Resolvido | 4 |
 | F42 | Execução de crítico, encadeamento e divisão | Funcionalidade ainda não implementada | — |
 | F43 | Atributos iniciais do Player ignoram sobrescritas do Inspector | Resolvido | 2 |
 
@@ -92,11 +92,11 @@ Independente das etapas 1 e 2. Preservar F20 e F22.
 
 Preferencialmente após as etapas 1 e 2, que alteram arquivos em comum.
 
-- [ ] F27 — Regularizar somente os eventos existentes apontados na auditoria. Cada sinal mantido deve ter finalidade identificável.
-- [ ] F33 — Remover o estado legado `can_attack`.
-- [ ] F34 — Remover `last_attack_time` de `AttackData`, mantendo o relógio na arma.
-- [ ] F38 — Tratar as redundâncias de `weapon_slot`, `slots` e `_player` sem prejudicar consumidores atuais.
-- [ ] F41 — Eliminar a impressão direta temporária a cada execução de ataque.
+- [x] F27 — Regularizar somente os eventos existentes apontados na auditoria. Cada sinal mantido deve ter finalidade identificável.
+- [x] F33 — Remover o estado legado `can_attack`.
+- [x] F34 — Remover `last_attack_time` de `AttackData`, mantendo o relógio na arma.
+- [x] F38 — Tratar as redundâncias de `weapon_slot`, `slots` e `_player` sem prejudicar consumidores atuais.
+- [x] F41 — Eliminar a impressão direta temporária a cada execução de ataque.
 
 **Encerramento.** Conferir referências e consumidores, confirmar ausência dos resíduos apontados e executar as regressões existentes sem mudança indevida de comportamento. Solicitar aprovação antes de alterar APIs públicas.
 
@@ -156,3 +156,4 @@ Depende da conclusão das cinco etapas anteriores.
 | 16/12/2026 | F03, F12, F18, F36 | `fix/combat-resource-validation` sobre `f180ad64` | Godot 4.5.1 headless, editor e 120 frames sem falhas. 1.225 verificações anteriores e 33 novas aprovadas. F03 e F12 limitadas à proteção técnica. F36 simulou retorno nulo de load(). Pendente para validação manual global conferir equipamento inicial, ataques, upgrades e rejeição de configurações inválidas em jogo. |
 | 16/12/2026 | F16, F17, F26, F43 | `fix/upgrade-progression` sobre `e3f4b4b4` | Godot 4.5.1 headless, editor e 120 frames sem falhas. 612 verificações direcionadas aprovadas, incluindo 52 novas. Pendente a bateria completa pelo desenvolvedor antes do commit e merge. Conferir em jogo atributos iniciais, equipamentos, ataques após upgrades e pausa entre escolhas. |
 | 16/12/2026 | F21, F23, F39 | `perf/enemy-management` sobre `a7dfad9f` | Godot 4.5.1 headless, editor e 120 frames sem falhas. 465 verificações direcionadas aprovadas, incluindo 19 novas. Conferidos cache por cena, desbloqueios, população ativa e mira. Pendentes a bateria completa pelo desenvolvedor e a conferência visual de spawn e seleção de alvos. |
+| 16/12/2026 | F27, F33, F34, F38, F41 | `chore/audit-cleanup` sobre `a37f07dd` | Godot 4.5.1 headless, editor e 120 frames sem falhas. 197 verificações direcionadas aprovadas. Sem referências residuais nos scripts, cenas e Resources ou impressão por ataque nos testes de execução e cooldown. Pendentes a bateria completa pelo desenvolvedor e a conferência visual de ataques, equipamentos e escolhas de upgrade. |

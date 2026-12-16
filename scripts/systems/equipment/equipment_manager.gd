@@ -1,12 +1,11 @@
 class_name EquipmentManager
 extends Node
 
-@onready var weapon_slot: EquipmentSlot = $WeaponSlot
-#@onready var defense_slot: EquipmentSlot = $DefenseSlot
-#@onready var magic_slot: EquipmentSlot = $MagicSlot
 var player: Node2D
-#var slots := {}
 var slots: Dictionary[SlotType.Type, EquipmentSlot] = {}
+var weapon_slot: EquipmentSlot:
+	get:
+		return slots.get(SlotType.Type.WEAPON)
 var _reported_attack_issues: Dictionary[String, bool] = {}
 
 
@@ -18,11 +17,9 @@ func _ready():
 	EventBus.attack_requested.connect(_on_attack_requested)
 
 	slots[SlotType.Type.WEAPON] = $WeaponSlot
-	#slots["defense"] = $DefenseSlot
-	#slots["magic"] = $MagicSlot
 
 
-func equip(data: EquipmentData, _player) -> void:
+func equip(data: EquipmentData) -> void:
 	if data == null:
 		GlobalLogger.log("Equipamento ausente.", GlobalLogger.LogLevel.WARN)
 		return
@@ -40,9 +37,7 @@ func equip(data: EquipmentData, _player) -> void:
 
 
 func _on_attack_requested() -> void:
-	var slot = slots[SlotType.Type.WEAPON]
-
-	for eq in slot.equipments:
+	for eq in weapon_slot.equipments:
 		if eq is WeaponBase:
 			eq.try_attack()
 

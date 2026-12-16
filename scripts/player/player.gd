@@ -199,4 +199,4 @@ func level_up():
 
 
 func equip(data: EquipmentData) -> void:
-	equipment_manager.equip(data, self)
+	equipment_manager.equip(data)

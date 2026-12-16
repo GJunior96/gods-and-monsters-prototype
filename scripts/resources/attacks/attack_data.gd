@@ -9,7 +9,6 @@ extends Resource
 @export var knockback_force: float = 150.0
 
 @export var cooldown: float = 0.5
-var last_attack_time: float = -999.0
 
 @export var shape: ShapeData
 @export var hit_shape: ShapeData
