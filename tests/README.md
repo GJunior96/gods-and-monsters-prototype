@@ -33,6 +33,8 @@ Consulte `$LASTEXITCODE`: zero indica sucesso. A execução falha em caso de err
 
 - `player` cobre dano, invulnerabilidade, pausa, remoção e encerramento com timer ativo.
 - `enemies` cobre spawn, contato individual e com 200 inimigos, estados, registro, seleção de alvos e 180 segundos de progressão. A subclasse de teste conta chamadas a `take_damage()`, sem medir consultas internas à física.
+  - `test_spawner` verifica os limites de 0, 60 e 120 segundos, uma única instanciação de amostra por cena nas consultas repetidas (F21) e a liberação da vaga na morte antes da remoção física (F23).
+  - `test_enemy_lifecycle` verifica a seleção do alvo mais próximo, inclusive sobreposição e desempate pela ordem de registro (F39).
 - `session` cobre cenas isoladas, conexões, troca de cena, três reinícios consecutivos e falha de recarga. Verifica a limpeza de upgrades e modificadores sem depender da aplicação dos efeitos da F01.
 
 ### Combate

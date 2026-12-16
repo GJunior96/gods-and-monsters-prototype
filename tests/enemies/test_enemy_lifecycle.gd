@@ -24,6 +24,13 @@ func run() -> void:
 		var first := spawn(100, self)
 		var second := spawn(200, self)
 		check(list.size() == 2 and nearest() == first, "closest")
+		check(TargetingUtils.get_nearest_enemy(Vector2(150, 50)) == first, "tie keeps first registered")
+		check(TargetingUtils.get_nearest_enemy(second.global_position) == second, "target at origin of query")
+		second.global_position = first.global_position
+		check(nearest() == first, "overlapping targets keep registration order")
+		second.global_position = Vector2(-30, 40)
+		check(nearest() == second, "closer target across axes")
+		second.global_position = Vector2(200, 0)
 		EnemyManager.register_enemy(first)
 		check(list.count(first) == 1, "duplicate")
 		var state := first.chase_state

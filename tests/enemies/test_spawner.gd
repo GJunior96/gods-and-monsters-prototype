@@ -4,6 +4,41 @@ var seen := {}
 var hits := 0
 const BASIC = preload("res://scenes/enemies/enemy.tscn")
 const FAST = preload("res://scenes/enemies/enemyFast.tscn")
+const TANK = preload("res://scenes/enemies/enemyTank.tscn")
+
+
+class CountingEnemy extends Enemy:
+	static var created := 0
+
+	func _init() -> void:
+		created += 1
+
+
+func test_availability() -> void:
+	var spawner = preload("res://scenes/systems/enemy_spawner.tscn").instantiate()
+	var saved_time := GameManager.time_survived
+	spawner.enemy_scenes.assign([BASIC, FAST, TANK])
+	for time in [0.0, 59.99, 60.0, 60.01, 119.99, 120.0, 120.01]:
+		GameManager.time_survived = time
+		var expected := [BASIC]
+		if time >= 60.0:
+			expected.append(FAST)
+		if time >= 120.0:
+			expected.append(TANK)
+		check(spawner.get_available_enemies() == expected, "availability at %s" % time)
+
+	var scene := PackedScene.new()
+	var sample := CountingEnemy.new()
+	check(scene.pack(sample) == OK, "pack counted variant")
+	sample.free()
+	CountingEnemy.created = 0
+	spawner.enemy_scenes.assign([scene, BASIC, scene])
+	for i in 20:
+		spawner.get_available_enemies()
+	check(spawner.get_available_enemies() == [scene, BASIC, scene], "order and duplicate weights")
+	check(CountingEnemy.created == 1, "one sample per scene")
+	spawner.free()
+	GameManager.time_survived = saved_time
 
 
 func make_spawner() -> Node2D:
@@ -20,6 +55,7 @@ func make_spawner() -> Node2D:
 
 
 func _ready() -> void:
+	test_availability()
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var player = CharacterBody2D.new()
 	player.add_to_group("player")
@@ -81,6 +117,19 @@ func _ready() -> void:
 	spawner.enemy_scenes.assign([BASIC])
 	await frames(17)
 	check(hits == 2, "vacancy")
+	var active: Enemy = EnemyManager.enemies.front()
+	active.remove_from_group("enemies")
+	spawner.spawn_enemy()
+	check(hits == 2 and EnemyManager.enemies == [active], "registered enemy counts without group")
+	active.add_to_group("enemies")
+	active.die()
+	check(active.is_inside_tree() and TargetingUtils.get_nearest_enemy(Vector2.ZERO) == null,
+		"dead enemy excluded before deferred removal")
+	spawner.spawn_enemy()
+	check(hits == 3 and EnemyManager.enemies.size() == 1, "immediate vacancy on death")
+	check(TargetingUtils.get_nearest_enemy(Vector2.ZERO) == EnemyManager.enemies.front(),
+		"replacement is the active target")
 	spawner.queue_free()
 	await frames(2)
+	check(EnemyManager.enemies.is_empty(), "no remaining population")
 	finish()

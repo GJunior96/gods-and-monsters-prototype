@@ -1,6 +1,6 @@
 # Encerramento da auditoria técnica — Gods and Monsters
 
-**Progresso em 16/12/2026** — 8 de 19 pendências técnicas concluídas nas seis branches aprovadas. A próxima prioridade após o encerramento é finalizar o Character Lab, antes de retomar novas funcionalidades de gameplay.
+**Progresso em 16/12/2026** — 11 de 19 pendências técnicas concluídas nas seis branches aprovadas. A próxima prioridade após o encerramento é finalizar o Character Lab, antes de retomar novas funcionalidades de gameplay.
 
 A referência é a auditoria original F01–F43 reconciliada com a `main` em `f180ad64`, após `fix/game-session`, `fix/upgrade-system` e `refactor/attack-runtime`. Os identificadores P01–P17 já foram reconciliados e não constituem uma segunda fila.
 
@@ -30,9 +30,9 @@ A coluna Etapa aponta para o roadmap. Um traço indica que o item não integra a
 | F18 | Equipamentos incompatíveis aceitos pelo manager | Resolvido | 1 |
 | F19 | EnemyFast e EnemyTank sem state_set | Resolvido | — |
 | F20 | Referências inválidas no EnemyManager | Resolvido | — |
-| F21 | Instanciação descartável de variantes a cada seleção | Pendente | 3 |
+| F21 | Instanciação descartável de variantes a cada seleção | Resolvido | 3 |
 | F22 | Spawn durante a pausa | Resolvido | — |
-| F23 | Contagem e seleção de inimigos usam fontes diferentes | Pendente | 3 |
+| F23 | Contagem e seleção de inimigos usam fontes diferentes | Resolvido | 3 |
 | F24 | Estado da sessão preservado no reinício | Resolvido | — |
 | F25 | Acúmulo de telas de upgrade após seleção | Resolvido | — |
 | F26 | Escolhas concorrentes ao ganhar vários níveis | Resolvido | 2 |
@@ -48,7 +48,7 @@ A coluna Etapa aponta para o roadmap. Um traço indica que o item não integra a
 | F36 | Carregamento sem validar Resource e tipo | Resolvido | 1 |
 | F37 | Descoberta de Resources na build exportada | Validação pendente | 6 |
 | F38 | Redundâncias no acesso ao slot e no parâmetro _player de equip() | Pendente | 4 |
-| F39 | Distância completa para comparar alvos | Pendente | 3 |
+| F39 | Distância completa para comparar alvos | Resolvido | 3 |
 | F40 | Condição de grupo duplicada no inimigo. Trecho removido | Obsoleto | — |
 | F41 | Impressão direta residual por ataque em WeaponBase | Parcialmente resolvido | 4 |
 | F42 | Execução de crítico, encadeamento e divisão | Funcionalidade ainda não implementada | — |
@@ -82,9 +82,9 @@ Depende de F18 nos cenários de aquisição de equipamentos.
 
 Independente das etapas 1 e 2. Preservar F20 e F22.
 
-- [ ] F21 — Selecionar variantes sem instanciar inimigos descartáveis a cada tentativa.
-- [ ] F23 — Usar critérios consistentes de população ativa para o limite de spawn e a seleção de alvos.
-- [ ] F39 — Comparar distâncias ao quadrado mantendo a seleção do inimigo mais próximo.
+- [x] F21 — Selecionar variantes sem instanciar inimigos descartáveis a cada tentativa.
+- [x] F23 — Usar critérios consistentes de população ativa para o limite de spawn e a seleção de alvos.
+- [x] F39 — Comparar distâncias ao quadrado mantendo a seleção do inimigo mais próximo.
 
 **Encerramento.** Confirmar limite de população, remoção e seleção de alvos. Os tempos de desbloqueio, a progressão de dificuldade e a pausa devem manter o comportamento validado.
 
@@ -155,3 +155,4 @@ Depende da conclusão das cinco etapas anteriores.
 | 15/12/2026 | Escopo inicial | `f180ad64` | Reconciliação aprovada. As seis etapas aguardam execução. |
 | 16/12/2026 | F03, F12, F18, F36 | `fix/combat-resource-validation` sobre `f180ad64` | Godot 4.5.1 headless, editor e 120 frames sem falhas. 1.225 verificações anteriores e 33 novas aprovadas. F03 e F12 limitadas à proteção técnica. F36 simulou retorno nulo de load(). Pendente para validação manual global conferir equipamento inicial, ataques, upgrades e rejeição de configurações inválidas em jogo. |
 | 16/12/2026 | F16, F17, F26, F43 | `fix/upgrade-progression` sobre `e3f4b4b4` | Godot 4.5.1 headless, editor e 120 frames sem falhas. 612 verificações direcionadas aprovadas, incluindo 52 novas. Pendente a bateria completa pelo desenvolvedor antes do commit e merge. Conferir em jogo atributos iniciais, equipamentos, ataques após upgrades e pausa entre escolhas. |
+| 16/12/2026 | F21, F23, F39 | `perf/enemy-management` sobre `a7dfad9f` | Godot 4.5.1 headless, editor e 120 frames sem falhas. 465 verificações direcionadas aprovadas, incluindo 19 novas. Conferidos cache por cena, desbloqueios, população ativa e mira. Pendentes a bateria completa pelo desenvolvedor e a conferência visual de spawn e seleção de alvos. |

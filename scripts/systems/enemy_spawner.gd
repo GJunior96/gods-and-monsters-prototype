@@ -8,6 +8,7 @@ extends Node2D
 
 var player: CharacterBody2D
 var _spawn_timer: Timer
+var _min_spawn_times: Dictionary[PackedScene, float] = {}
 
 func _ready():
 	process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -42,7 +43,7 @@ func spawn_enemy():
 
 	var random_scene = available.pick_random()
 
-	if get_tree().get_nodes_in_group("enemies").size() >= max_enemies:
+	if EnemyManager.enemies.size() >= max_enemies:
 		return
 
 
@@ -67,11 +68,13 @@ func get_available_enemies():
 	var available := []
 
 	for scene in enemy_scenes:
-		var enemy = scene.instantiate()
+		# Lê o valor efetivo da variante uma vez, inclusive se for adicionada em runtime.
+		if not _min_spawn_times.has(scene):
+			var sample: Enemy = scene.instantiate()
+			_min_spawn_times[scene] = sample.min_spawn_time
+			sample.free()
 
-		if GameManager.time_survived >= enemy.min_spawn_time:
+		if GameManager.time_survived >= _min_spawn_times[scene]:
 			available.append(scene)
-			
-		enemy.queue_free()
 
 	return available
