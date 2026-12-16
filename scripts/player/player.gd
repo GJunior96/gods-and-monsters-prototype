@@ -10,11 +10,11 @@ extends CharacterBody2D
 @export var base_max_life := 100
 # ------------------------------------
 
-var speed := base_speed
-var max_life := base_max_life
+var speed: float
+var max_life: int
 @export var starting_equipment_id: String
 
-var life := max_life
+var life: int
 var damage_cooldown := 0.5
 var can_take_damage := true
 var _damage_timer: Timer
@@ -53,6 +53,10 @@ func _exit_tree() -> void:
 
 
 func _ready():
+	speed = base_speed
+	max_life = base_max_life
+	life = max_life
+
 	_damage_timer = Timer.new()
 	_damage_timer.name = "DamageTimer"
 	_damage_timer.one_shot = true

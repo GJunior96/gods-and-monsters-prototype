@@ -1,6 +1,6 @@
 # Encerramento da auditoria técnica — Gods and Monsters
 
-**Progresso em 16/12/2026** — 4 de 19 pendências técnicas concluídas nas seis branches aprovadas. A próxima prioridade após o encerramento é finalizar o Character Lab, antes de retomar novas funcionalidades de gameplay.
+**Progresso em 16/12/2026** — 8 de 19 pendências técnicas concluídas nas seis branches aprovadas. A próxima prioridade após o encerramento é finalizar o Character Lab, antes de retomar novas funcionalidades de gameplay.
 
 A referência é a auditoria original F01–F43 reconciliada com a `main` em `f180ad64`, após `fix/game-session`, `fix/upgrade-system` e `refactor/attack-runtime`. Os identificadores P01–P17 já foram reconciliados e não constituem uma segunda fila.
 
@@ -25,8 +25,8 @@ A coluna Etapa aponta para o roadmap. Um traço indica que o item não integra a
 | F13 | Bônus globais ausentes em ataques adicionais | Resolvido | — |
 | F14 | Classificação dos modificadores pela propriedade type | Resolvido | — |
 | F15 | Resources de upgrades incompletos | Resolvido | — |
-| F16 | Ataque adicional desaparece após o primeiro stack | Pendente | 2 |
-| F17 | Rebuild reequipa itens adquiridos | Pendente | 2 |
+| F16 | Ataque adicional desaparece após o primeiro stack | Resolvido | 2 |
+| F17 | Rebuild reequipa itens adquiridos | Resolvido | 2 |
 | F18 | Equipamentos incompatíveis aceitos pelo manager | Resolvido | 1 |
 | F19 | EnemyFast e EnemyTank sem state_set | Resolvido | — |
 | F20 | Referências inválidas no EnemyManager | Resolvido | — |
@@ -35,7 +35,7 @@ A coluna Etapa aponta para o roadmap. Um traço indica que o item não integra a
 | F23 | Contagem e seleção de inimigos usam fontes diferentes | Pendente | 3 |
 | F24 | Estado da sessão preservado no reinício | Resolvido | — |
 | F25 | Acúmulo de telas de upgrade após seleção | Resolvido | — |
-| F26 | Escolhas concorrentes ao ganhar vários níveis | Pendente | 2 |
+| F26 | Escolhas concorrentes ao ganhar vários níveis | Resolvido | 2 |
 | F27 | Eventos sem uso ou com responsabilidades sobrepostas | Pendente | 4 |
 | F28 | Integração do Character Lab com Resources de animação | Funcionalidade ainda não implementada | — |
 | F29 | Diferença de índices entre frames de origem e reprodução | Risco condicionado à integração | — |
@@ -52,7 +52,7 @@ A coluna Etapa aponta para o roadmap. Um traço indica que o item não integra a
 | F40 | Condição de grupo duplicada no inimigo. Trecho removido | Obsoleto | — |
 | F41 | Impressão direta residual por ataque em WeaponBase | Parcialmente resolvido | 4 |
 | F42 | Execução de crítico, encadeamento e divisão | Funcionalidade ainda não implementada | — |
-| F43 | Atributos iniciais do Player ignoram sobrescritas do Inspector | Pendente | 2 |
+| F43 | Atributos iniciais do Player ignoram sobrescritas do Inspector | Resolvido | 2 |
 
 ## Lista definitiva e roadmap
 
@@ -71,10 +71,10 @@ A lista abaixo fixa o escopo de cada etapa. Marque cada ID somente após validar
 
 Depende de F18 nos cenários de aquisição de equipamentos.
 
-- [ ] F16 — Manter o ataque desbloqueado após stacks adicionais e reconstruções.
-- [ ] F17 — Preservar instâncias e cooldowns sem duplicar ou substituir equipamentos durante o rebuild.
-- [ ] F26 — Apresentar uma escolha por vez, recalculando as opções disponíveis após cada seleção.
-- [ ] F43 — Inicializar velocidade, vida máxima e vida atual com os valores finais do Inspector.
+- [x] F16 — Manter o ataque desbloqueado após stacks adicionais e reconstruções.
+- [x] F17 — Preservar instâncias e cooldowns sem duplicar ou substituir equipamentos durante o rebuild.
+- [x] F26 — Apresentar uma escolha por vez, recalculando as opções disponíveis após cada seleção.
+- [x] F43 — Inicializar velocidade, vida máxima e vida atual com os valores finais do Inspector.
 
 **Encerramento.** Verificar reconstruções repetidas, cooldowns independentes e valores sobrescritos na cena. Ganhar vários níveis de uma vez deve conceder todas as escolhas disponíveis, manter uma única tela ativa e restaurar a pausa corretamente, inclusive quando as opções acabarem.
 
@@ -154,3 +154,4 @@ Depende da conclusão das cinco etapas anteriores.
 |---|---|---|---|
 | 15/12/2026 | Escopo inicial | `f180ad64` | Reconciliação aprovada. As seis etapas aguardam execução. |
 | 16/12/2026 | F03, F12, F18, F36 | `fix/combat-resource-validation` sobre `f180ad64` | Godot 4.5.1 headless, editor e 120 frames sem falhas. 1.225 verificações anteriores e 33 novas aprovadas. F03 e F12 limitadas à proteção técnica. F36 simulou retorno nulo de load(). Pendente para validação manual global conferir equipamento inicial, ataques, upgrades e rejeição de configurações inválidas em jogo. |
+| 16/12/2026 | F16, F17, F26, F43 | `fix/upgrade-progression` sobre `e3f4b4b4` | Godot 4.5.1 headless, editor e 120 frames sem falhas. 612 verificações direcionadas aprovadas, incluindo 52 novas. Pendente a bateria completa pelo desenvolvedor antes do commit e merge. Conferir em jogo atributos iniciais, equipamentos, ataques após upgrades e pausa entre escolhas. |

@@ -17,6 +17,9 @@ func apply_upgrade(upgrade: UpgradeData):
 	var current = upgrades.get(upgrade.id, 0)
 	upgrades[upgrade.id] = current + 1
 
+	# Equipar é um efeito da aquisição. Repeti-lo substituiria a instância e seus cooldowns.
+	if upgrade is UpgradeAddEquipment:
+		upgrade.apply(player, self)
 	rebuild()
 
 
@@ -33,10 +36,10 @@ func rebuild():
 	# reset base stats
 	reset_player_stats()
 
-	# Reapply all upgrades
+	# Reaplica apenas efeitos reconstruíveis.
 	for id in upgrades.keys():
 		var upgrade = UpgradeDatabase.get_by_id(id)
-		if upgrade:
+		if upgrade and not upgrade is UpgradeAddEquipment:
 			upgrade.apply(player, self)
 
 	_rebuilding = false

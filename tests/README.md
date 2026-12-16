@@ -37,7 +37,7 @@ Consulte `$LASTEXITCODE`: zero indica sucesso. A execução falha em caso de err
 
 ### Combate
 
-Após a validação de Resources, as dez suítes de combate somam 453 das 1.258 verificações permanentes a 60 FPS simulados.
+As dez suítes de combate somam 453 verificações permanentes a 60 FPS simulados.
 
 | Suíte | Verificações | Responsabilidade |
 |---|---:|---|
@@ -69,6 +69,10 @@ Use `physics_frames()` para passos de simulação e `frames()` para apresentaç�
 | `test_modifier_contract` | F14 — classificação, rejeição de nulos e persistência do tipo de cooldown. |
 | `test_upgrade_resources` | F15 — valores do catálogo e da espada reais, limites de oferta e seis ordens de aquisição. |
 | `test_upgrade_availability` | F04 e F25 — três a zero opções, XP, pausa e destruição da interface após cada seleção sucessiva. |
+| `test_player_stat_initialization` | F43 — valores iniciais, sobrescritas da cena e reconstrução após dano sem cura ou acúmulo. |
+| `test_attack_upgrade_stacks` | F16 — desbloqueio único em três stacks, bônus global, cache e cooldowns independentes. |
+| `test_equipment_upgrade_rebuild` | F17 — aquisição, equipamento inválido e preservação de instância, cache e cooldown em reconstruções. |
+| `test_level_up_queue` | F26 — vários níveis, ofertas recalculadas, esgotamento, pausa contínua, remoção e game over. |
 
 Os testes que substituem o catálogo em memória limpam os upgrades de teste e restauram o catálogo original. Os caminhos virtuais em `res://tests/upgrades/` simulam Resources externos em memória. A F14 grava e recarrega um arquivo próprio em `user://` e verifica sua remoção.
 
