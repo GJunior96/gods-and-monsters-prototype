@@ -1,6 +1,6 @@
 # Encerramento da auditoria técnica — Gods and Monsters
 
-**Progresso em 16/12/2026** — 18 de 19 pendências técnicas concluídas nas seis branches aprovadas. A próxima prioridade após o encerramento é finalizar o Character Lab, antes de retomar novas funcionalidades de gameplay.
+**Auditoria encerrada em 16/12/2026** — 19 de 19 pendências técnicas concluídas nas seis branches aprovadas. A próxima prioridade após o encerramento é finalizar o Character Lab, antes de retomar novas funcionalidades de gameplay.
 
 A referência é a auditoria original F01–F43 reconciliada com a `main` em `f180ad64`, após `fix/game-session`, `fix/upgrade-system` e `refactor/attack-runtime`. Os identificadores P01–P17 já foram reconciliados e não constituem uma segunda fila.
 
@@ -46,7 +46,7 @@ A coluna Etapa aponta para o roadmap. Um traço indica que o item não integra a
 | F34 | Timestamp last_attack_time em AttackData | Resolvido | 4 |
 | F35 | Debug de ataque desatualizado e irrestrito | Resolvido | — |
 | F36 | Carregamento sem validar Resource e tipo | Resolvido | 1 |
-| F37 | Descoberta de Resources na build exportada | Validação pendente | 6 |
+| F37 | Descoberta de Resources na build exportada | Falha corrigida e retestada | 6 |
 | F38 | Redundâncias no acesso ao slot e no parâmetro _player de equip() | Resolvido | 4 |
 | F39 | Distância completa para comparar alvos | Resolvido | 3 |
 | F40 | Condição de grupo duplicada no inimigo. Trecho removido | Obsoleto | — |
@@ -113,7 +113,7 @@ Independente das etapas anteriores. Abrange apenas o preview existente.
 
 Depende da conclusão das cinco etapas anteriores.
 
-- [ ] F37 — Confirmar em build exportada que a espada e os upgrades do catálogo são descobertos, carregados e utilizáveis. Corrigir o carregamento apenas se houver falha comprovada e repetir a validação.
+- [x] F37 — Confirmar em build exportada que a espada e os upgrades do catálogo são descobertos, carregados e utilizáveis. Corrigir o carregamento apenas se houver falha comprovada e repetir a validação.
 
 **Encerramento global.** Registrar evidências para os 19 IDs e concluir as verificações abaixo.
 
@@ -122,6 +122,39 @@ Depende da conclusão das cinco etapas anteriores.
 - Confirmar as invariantes de combate do [AGENTS.md](../AGENTS.md), incluindo simultaneidade, identidade, cooldowns, isolamento de impactos e preservação dos Resources.
 - Registrar o resultado da build exportada e das validações manuais de gameplay e Character Lab. Execução headless não substitui inspeção visual.
 - Confirmar que as correções anteriores permanecem funcionais e que nenhuma ampliação sem aprovação entrou no escopo.
+
+### Evidências para o encerramento
+
+**F37 confirmada e corrigida.** O mesmo template Windows Release executou os dois pacotes. No original, `DirAccess` enumerou arquivos `.tres.remap` e o filtro `.tres` omitiu a espada e os três upgrades. A única alteração de produção foi usar `ResourceLoader.list_directory()` em `scripts/global/resource_loader.gd` para enumerar os caminhos lógicos, mantendo a recursão e a validação de tipos.
+
+A [validação exportada](../tests/README.md#f37--catálogos-no-windows-release) confirmou a espada equipada, as três escolhas de upgrade pela interface e o Slash com dano 12, cooldown de 0,45 s e raio 55. A cena principal também iniciou por 120 frames no executável sem diagnóstico. O teste exportado é separado das 1.350 verificações permanentes.
+
+| Critério | Evidência disponível | Estado |
+|---|---|---|
+| Escopo das cinco primeiras etapas | `004571f7`, `a7dfad9f`, `a37f07dd`, `1233e85d` e `1a493930`. Resultados por ID no histórico abaixo. | 18 itens validados nas etapas anteriores |
+| Editor e inicialização | Godot 4.5.1 headless, editor e 120 frames após a correção de descoberta | Aprovados |
+| Regressões direcionadas da F37 | `test_resource_loading`, `test_equipment_validation`, `test_upgrade_database` e `test_upgrade_resources` | 316 verificações, zero falhas, saída 0 |
+| Escopo final | 19 IDs concluídos nas seis etapas. Funcionalidades futuras, limitações aceitas e exclusões preservadas. | Encerrado |
+| Character Lab | F30 e F31, regressão sintética e inspeção das capturas da caminhada nas oito direções | Aprovado no escopo da auditoria |
+| Regressão completa | Desenvolvedor executou `tests/run_tests.ps1` e informou 33 suítes, 44 cenários, 1.350 verificações aprovadas e zero suítes com falha. O resumo não inclui o valor de `$LASTEXITCODE`. | Aprovada pelo desenvolvedor |
+| Gameplay manual | O desenvolvedor confirmou todas as verificações abaixo em 16/12/2026. | Concluído |
+
+**Cobertura das invariantes.** As referências abaixo identificam testes existentes para conferência na bateria completa. Os resultados históricos e os testes direcionados não substituem essa execução.
+
+| Invariantes do AGENTS.md | Suítes de referência |
+|---|---|
+| 1–3 e 8. Cooldowns independentes, simultaneidade, IDs e continuidade após upgrades | `test_attack_execution`, `test_attack_cooldowns`, `test_attack_identity`, `test_equipment_upgrade_rebuild` |
+| 4–6. Resources originais, bônus globais e reconstrução sem acúmulo | `test_attack_modifiers`, `test_additional_attack_modifiers`, `test_upgrade_resources`, `test_weapon_cache` |
+| 7 e 9. Isolamento de impactos e funcionamento dos ataques existentes | `test_attack_hit_isolation`, `test_attack_hit_window`, `test_melee_attack`, `test_attack_direction` |
+| 10. Configuração por Resources | `test_resource_loading`, `test_equipment_validation` e F37. A edição pelo Inspector permanece parte da conferência manual. |
+
+**Conferência manual de gameplay concluída pelo desenvolvedor**
+
+- Conferir valores do Inspector na inicialização, espada inicial, troca de arma e preservação da arma válida após rejeição de equipamento incompatível.
+- Observar mira, impactos, direção, cadência e continuidade dos ataques ao aplicar upgrades.
+- Ganhar níveis consecutivos e conferir uma escolha por vez, atualização das opções, pausa e retomada.
+- Conferir spawn, limite populacional, desbloqueios em 60 e 120 segundos e troca de alvo após morte.
+- Conferir game over, reinício e limpeza da progressão e dos inimigos.
 
 ## Funcionalidades e decisões futuras
 
@@ -157,4 +190,5 @@ Depende da conclusão das cinco etapas anteriores.
 | 16/12/2026 | F16, F17, F26, F43 | `fix/upgrade-progression` sobre `e3f4b4b4` | Godot 4.5.1 headless, editor e 120 frames sem falhas. 612 verificações direcionadas aprovadas, incluindo 52 novas. Pendente a bateria completa pelo desenvolvedor antes do commit e merge. Conferir em jogo atributos iniciais, equipamentos, ataques após upgrades e pausa entre escolhas. |
 | 16/12/2026 | F21, F23, F39 | `perf/enemy-management` sobre `a7dfad9f` | Godot 4.5.1 headless, editor e 120 frames sem falhas. 465 verificações direcionadas aprovadas, incluindo 19 novas. Conferidos cache por cena, desbloqueios, população ativa e mira. Pendentes a bateria completa pelo desenvolvedor e a conferência visual de spawn e seleção de alvos. |
 | 16/12/2026 | F27, F33, F34, F38, F41 | `chore/audit-cleanup` sobre `a37f07dd` | Godot 4.5.1 headless, editor e 120 frames sem falhas. 197 verificações direcionadas aprovadas. Sem referências residuais nos scripts, cenas e Resources ou impressão por ataque nos testes de execução e cooldown. Pendentes a bateria completa pelo desenvolvedor e a conferência visual de ataques, equipamentos e escolhas de upgrade. |
+| 16/12/2026 | F37 e encerramento | `test/audit-closure` sobre `1a493930` | Windows Release x86_64, Godot 4.5.1. Pacote anterior com cinco falhas de descoberta e equipamento, saída 1. Após a correção, 12 verificações aprovadas, saída 0. Bateria completa e conferências manuais confirmadas pelo desenvolvedor. Auditoria encerrada sem ampliação de escopo. |
 | 16/12/2026 | F30, F31 | `fix/character-lab-maintenance` sobre `1233e85d` | Godot 4.5.1, 21 verificações aprovadas, editor e 120 frames sem falhas. Ordenação conferida com 315 nomes. Inspeção visual de capturas renderizadas da caminhada de Shogar nas oito direções, término em 43/43, retomada, pausa, loop, zoom e velocidade. Bateria completa pendente pelo desenvolvedor. |

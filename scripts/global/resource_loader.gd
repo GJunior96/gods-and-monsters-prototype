@@ -9,15 +9,16 @@ static func _load_resources_from_folder(path: String, type_check = null) -> Arra
 		push_error("Folder not found: " + path)
 		return result
 	
-	for file in dir.get_files():
+	# O ResourceLoader lista os caminhos lógicos mesmo quando o PCK contém .tres.remap.
+	for file in ResourceLoader.list_directory(path):
+		if file.ends_with("/"):
+			result += _load_resources_from_folder(path.path_join(file.trim_suffix("/")), type_check)
+			continue
 		if file.ends_with(".tres"):
 			var file_path := path.path_join(file)
 			var res := load(file_path)
 			if _accept_resource(res, type_check, file_path):
 				result.append(res)
-
-	for folder in dir.get_directories():
-		result += _load_resources_from_folder(path + "/" + folder, type_check)
 
 	return result
 

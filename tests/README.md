@@ -29,6 +29,32 @@ Cada caso roda em um processo headless separado, a 60 FPS simulados e com sement
 
 Consulte `$LASTEXITCODE`: zero indica sucesso. A execução falha em caso de erro, aviso do motor, vazamento, timeout, filtro sem correspondência, código de saída diferente de zero ou ausência de confirmação de término. Os diagnósticos de controles `misc2` ficam nos logs. Apenas `test_restart_failure` espera dois erros específicos ao recarregar sem cena atual. Os logs completos em `tests/logs/` são locais, ignorados pelo Git e substituídos a cada execução do caso. Execute uma bateria por vez.
 
+## F37 — catálogos no Windows Release
+
+O preset `Windows F37` gera uma build de validação x86_64 do jogo. Inclui os catálogos descobertos dinamicamente, a cena principal e o diagnóstico. Deixa de fora os sprites locais do Character Lab e as suítes permanentes. O diagnóstico em `tests/diagnostics/verify_export_catalogs.tscn` fica fora da descoberta `test_*.tscn` e não altera a contagem da bateria completa.
+
+Na raiz do projeto, crie `build/f37` e o arquivo vazio `build/.gdignore` antes de abrir o editor. Extraia `templates/windows_release_x86_64.exe` do pacote oficial de templates **Godot 4.5.1 stable** para `build/f37/windows_release_x86_64.exe`. O preset aponta para essa cópia local. A pasta `build/` é ignorada pelo Git.
+
+```powershell
+$godot = "C:\Program Files\Godot\Godot.exe"
+& $godot --headless --path . --editor --quit | Out-Host
+if ($LASTEXITCODE) { throw "Falha no editor" }
+& $godot --headless --path . --export-release "Windows F37" build/f37/game.exe | Out-Host
+if ($LASTEXITCODE) { throw "Falha na exportação" }
+Push-Location build/f37
+try {
+    .\game.exe --headless --fixed-fps 60 --quit-after 300 res://tests/diagnostics/verify_export_catalogs.tscn 2>&1 | Tee-Object -Variable output
+    if ($LASTEXITCODE -ne 0 -or !($output -match 'F37 template=true release=true') -or
+        !($output -match '^TEST_DONE 12$') -or ($output -match 'TEST_FAIL|ERROR:|WARNING:')) {
+        throw "F37 não confirmada"
+    }
+} finally {
+    Pop-Location
+}
+```
+
+A cena instancia `main.tscn` e usa os catálogos reais sem referências diretas aos arquivos de equipamento ou upgrades. Exige a espada inicial, as três ofertas por ID e a aplicação de cada escolha pela interface. O Slash resultante deve usar dano 12, cooldown de 0,45 s e raio visual e de colisão 55. O diagnóstico no editor serve como controle. Somente o executável com o PCK correspondente confirma a F37.
+
 ## Cobertura
 
 - `player` cobre dano, invulnerabilidade, pausa, remoção e encerramento com timer ativo.
