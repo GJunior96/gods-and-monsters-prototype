@@ -237,7 +237,7 @@ func test_editor() -> void:
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
-	click.position = Vector2(timeline._gutter + 44.5 * (timeline.size.x - timeline._gutter) / 105,
+	click.position = Vector2(timeline._x(preview.player.frame_time(45)),
 		timeline.TRACK_TOP + 12)
 	check(timeline._get_tooltip(click.position).contains("pulse_second"), "shared marker tooltip")
 	preview.seek_time(0.35)

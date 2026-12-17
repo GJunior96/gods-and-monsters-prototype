@@ -20,7 +20,6 @@ var _markers: Dictionary = {}
 var _last_fire := -1
 
 const RULER_HEIGHT := 25.0
-const MIN_FRAME_WIDTH := 7.0
 const KEY_ROW := 24.0
 const TRACK_TOP := 58.0
 
@@ -33,20 +32,30 @@ var selected: AnimationSegment
 var editable := false
 var _count := 0
 var _extension := 0.0
-var _tail_width := 0.0
-var _tail_time := -1.0
+var _duration := 0.0
+var _last_time := -1.0
+var _zoom := 1.0
+var _scrubbing := false
+var _resume := false
 var _segments: Array[AnimationSegment] = []
 var _updating := false
 var _previous_frame := -1
 
 
 func _ready() -> void:
-	%TimeScroll.resized.connect(func(): _previous_frame = -1)
+	%TimeScroll.resized.connect(_resize_axis)
+	%TimeScroll.get_v_scroll_bar().visibility_changed.connect(_resize_axis)
+	%TimeOut.pressed.connect(func(): _set_zoom(_zoom / 2))
+	%TimeIn.pressed.connect(func(): _set_zoom(_zoom * 2))
+	%FitTime.pressed.connect(_set_zoom.bind(1.0))
+	visibility_changed.connect(_finish_scrub)
+	get_window().focus_exited.connect(_finish_scrub)
 	resized.connect(func(): _previous_frame = -1)
 	%CollisionTracks.toggled.connect(func(_on: bool): _expand_tracks(%AnchorTracks.button_pressed))
 	%EffectTracks.toggled.connect(func(_on: bool): _expand_tracks(%AnchorTracks.button_pressed))
 	%EventTrack.toggled.connect(func(_on: bool): _expand_tracks(%AnchorTracks.button_pressed))
 	%AnchorTracks.toggled.connect(_expand_tracks)
+	%TimeScroll.get_v_scroll_bar().value_changed.connect(func(_y: float): queue_redraw())
 	%TimeScroll.get_h_scroll_bar().value_changed.connect(func(_x: float): queue_redraw())
 	for title in ["Original", "Configurada"]:
 		%PlaybackMode.add_item(title)
@@ -67,6 +76,7 @@ func _ready() -> void:
 
 
 func bind_preview(item: CharacterPreview, can_edit: bool) -> void:
+	_finish_scrub()
 	preview = item
 	_count = item.get_frame_count()
 	editable = can_edit and _count > 0 and not item.config_path.is_empty()
@@ -76,7 +86,7 @@ func bind_preview(item: CharacterPreview, can_edit: bool) -> void:
 		for segment in action.segments:
 			if segment:
 				_segments.append(segment)
-	custom_minimum_size.x = MIN_FRAME_WIDTH * _count
+	_resize_axis()
 	%PlaybackMode.select(1 if item.player.configured else 0)
 	%CreateSegment.visible = can_edit
 	%CreateSegment.disabled = not editable
@@ -223,24 +233,25 @@ func _sync() -> void:
 		%Durations.text = "Corpo %.3f s · Preview %.3f s" % [player.cycle_duration(), preview.total_duration()]
 	%Durations.tooltip_text = %Durations.text + " (1×)"
 	var index := _segments.find(player.active_segment)
-	var part := "Segmento %d/%d" % [index + 1, _segments.size()] if index >= 0 else "Base"
-	%TimeStatus.text = "Frame %d/%d    ·    %.3f / %.3f s    ·    %s    ·    Passagem %d/%d    ·    %.2f×" % [
-		frame, _count, player.elapsed, player.cycle_duration(), part, player.current_pass,
+	var part := "Seg. %d/%d" % [index + 1, _segments.size()] if index >= 0 else "Base"
+	%TimeStatus.text = "Frame %d/%d  ·  %.3f / %.3f s  ·  %s  ·  Pass. %d/%d  ·  %.2f×" % [
+		frame, _count, player.elapsed, _duration, part, player.current_pass,
 		player.pass_count, player.instant_speed]
 	if preview.in_extension():
-		%TimeStatus.text = "Após ação +%.3f s    ·    Preview %.3f / %.3f s" % [
+		%TimeStatus.text = "Frame %d  ·  Após ação +%.3f s  ·  %.3f / %.3f s" % [frame,
 			player.elapsed - player.cycle_duration(), player.elapsed, preview.total_duration()]
 	if not player.timeline_error.is_empty():
 		%TimeStatus.text = player.timeline_error
+	%TimeStatus.tooltip_text = %TimeStatus.text
 	if (_effects.size() and %EffectTracks.button_pressed) or (_areas.size() and %CollisionTracks.button_pressed):
 		queue_redraw()
-	var tail_time := player.elapsed if preview.in_extension() else -1.0
-	if frame != _previous_frame or _tail_time != tail_time:
-		_tail_time = tail_time
+	if frame != _previous_frame or _last_time != player.elapsed:
+		_last_time = player.elapsed
 		_previous_frame = frame
 		var scroll := %TimeScroll as ScrollContainer
 		var x := _head_x()
-		if x < scroll.scroll_horizontal + _gutter or x > scroll.scroll_horizontal + scroll.size.x:
+		var width := scroll.size.x - (scroll.get_v_scroll_bar().size.x if scroll.get_v_scroll_bar().visible else 0.0)
+		if not _scrubbing and (x < scroll.scroll_horizontal + _gutter or x > scroll.scroll_horizontal + width):
 			scroll.scroll_horizontal = int(x - scroll.size.x * 0.5)
 		queue_redraw()
 
@@ -320,9 +331,9 @@ func _reveal_effect() -> void:
 
 func _reveal_y(y: float) -> void:
 	var scroll := %TimeScroll as ScrollContainer
-	var height := scroll.size.y - scroll.get_h_scroll_bar().size.y
-	if y < scroll.scroll_vertical:
-		scroll.scroll_vertical = int(y)
+	var height := scroll.size.y - (scroll.get_h_scroll_bar().size.y if scroll.get_h_scroll_bar().visible else 0.0)
+	if y < scroll.scroll_vertical + RULER_HEIGHT:
+		scroll.scroll_vertical = int(y - RULER_HEIGHT)
 	elif y + KEY_ROW > scroll.scroll_vertical + height:
 		scroll.scroll_vertical = ceili(y + KEY_ROW - height)
 
@@ -333,23 +344,65 @@ func highlight_anchor(id: StringName) -> void:
 
 
 func _update_extension() -> void:
-	var extra := preview.total_duration() - preview.player.cycle_duration()
-	if extra == _extension:
-		return
-	_extension = extra
-	_tail_width = clampf(extra * 170.0, 115, 1600) if extra > 0 else 0.0
-	_expand_tracks(%AnchorTracks.button_pressed)
+	_duration = preview.total_duration()
+	_extension = _duration - preview.player.cycle_duration()
 
 
-func _cell_width() -> float:
-	return maxf(1.0, size.x - _gutter - _tail_width) / maxi(1, _count)
+func _resize_axis() -> void:
+	var scroll := %TimeScroll as ScrollContainer
+	var width := scroll.size.x
+	if scroll.get_v_scroll_bar().visible:
+		width -= scroll.get_v_scroll_bar().size.x + 4
+	custom_minimum_size.x = 0 if _zoom == 1 else _gutter + maxf(1, width - _gutter) * _zoom
+	%TimeOut.disabled = _zoom <= 1
+	%TimeIn.disabled = _zoom >= 64
+	%FitTime.text = "Enquadrar" if _zoom == 1 else "Enquadrar · %d×" % _zoom
+	queue_redraw()
+
+
+func _set_zoom(value: float) -> void:
+	_zoom = clampf(value, 1, 64)
+	_resize_axis()
+	_center_head.call_deferred()
+
+
+func _center_head() -> void:
+	var scroll := %TimeScroll as ScrollContainer
+	scroll.scroll_horizontal = 0 if _zoom == 1 else roundi(_head_x() - (scroll.size.x + _gutter) * 0.5)
+
+
+func _pixels_per_second() -> float:
+	return maxf(1, size.x - _gutter) / maxf(0.000001, _duration)
+
+
+func _x(seconds: float) -> float:
+	return _gutter + seconds * _pixels_per_second()
+
+
+func _seconds(x: float) -> float:
+	return clampf((x - _gutter) / _pixels_per_second(), 0, _duration)
 
 
 func _head_x() -> float:
-	if _extension > 0 and preview.in_extension():
-		var age := preview.player.elapsed - preview.player.cycle_duration()
-		return size.x - _tail_width + age / _extension * _tail_width
-	return _gutter + (preview.player.source_frame() - 0.5) * _cell_width()
+	return _x(preview.player.elapsed)
+
+
+func _scrub(x: float) -> void:
+	var time := _seconds(x)
+	if %SnapTime.button_pressed:
+		time = preview.player.nearest_frame_time(time)
+	preview.seek_time(time)
+	navigated.emit()
+	_sync()
+
+
+func _finish_scrub() -> void:
+	if not _scrubbing:
+		return
+	_scrubbing = false
+	if _resume and (preview.player.loop or preview.player.elapsed < preview.total_duration()):
+		preview.play()
+	navigated.emit()
 
 
 func _expand_tracks(expanded: bool) -> void:
@@ -360,41 +413,62 @@ func _expand_tracks(expanded: bool) -> void:
 	if %CollisionTracks.button_pressed:
 		rows += _areas.size()
 	_gutter = 110.0 if rows else 0.0
-	custom_minimum_size = Vector2(_count * MIN_FRAME_WIDTH + _gutter + _tail_width, TRACK_TOP + rows * KEY_ROW)
+	custom_minimum_size.y = TRACK_TOP + rows * KEY_ROW
+	_resize_axis()
 	# Reservar uma linha completa mesmo com a barra de rolagem horizontal.
 	%TimeScroll.custom_minimum_size.y = TRACK_TOP + KEY_ROW + 16 if rows else 74
 	queue_redraw()
 
 
 func _gui_input(event: InputEvent) -> void:
-	if _count == 0 or not event is InputEventMouseButton:
+	if _count == 0:
 		return
-	if not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
+	if event is InputEventMouseMotion and _scrubbing:
+		if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			_scrub(event.position.x)
+		else:
+			_finish_scrub()
+		accept_event()
 		return
-	var cell := _cell_width()
-	var frame := clampi(floori((event.position.x - _gutter) / cell) + 1, 1, _count)
+	if not event is InputEventMouseButton:
+		return
+	if event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		var step := 1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1
+		if event.ctrl_pressed:
+			_set_zoom(_zoom * (2.0 if step > 0 else 0.5))
+			accept_event()
+		elif event.shift_pressed:
+			%TimeScroll.scroll_horizontal -= step * 64
+			accept_event()
+		return
+	if event.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if not event.pressed:
+		if _scrubbing:
+			_finish_scrub()
+			accept_event()
+		return
 	var label: bool = event.position.x < _gutter + %TimeScroll.scroll_horizontal and _gutter > 0
+	if event.position.y < %TimeScroll.scroll_vertical + RULER_HEIGHT:
+		if label:
+			return
+		_resume = preview.is_playing()
+		_scrubbing = true
+		_scrub(event.position.x)
+		accept_event()
+		return
+	var time := _seconds(event.position.x)
+	var frame := preview.player.frame_at_time(time)
 	var area := floori((event.position.y - _collision_top()) / KEY_ROW)
 	if %CollisionTracks.button_pressed and area >= 0 and area < _areas.size():
 		if editable:
 			%CollisionEditor.pick(_areas[area], _kinds[area])
 		_sync()
 		return
-	if not label and _extension > 0 and event.position.x >= size.x - _tail_width:
-		if event.position.y < RULER_HEIGHT:
-			var fraction: float = 1.0 - (size.x - event.position.x) / _tail_width
-			preview.seek_time(preview.player.cycle_duration() + fraction * _extension)
-			navigated.emit()
-		elif editable and %EffectTracks.button_pressed and event.position.y >= _effect_top():
-			var index := floori((event.position.y - _effect_top()) / KEY_ROW)
-			if index < _effects.size():
-				effect_picked.emit(index)
-		_sync()
-		return
 	if _gutter > 0 and event.position.y >= TRACK_TOP:
 		if _event_row and event.position.y < _anchor_top():
 			if not label and editable:
-				var matches: Array = _markers.get(frame, [])
+				var matches := _events_at(event.position.x)
 				if not matches.is_empty():
 					var index := (matches.find(selected_event) + 1) % matches.size()
 					event_picked.emit(matches[index])
@@ -410,55 +484,45 @@ func _gui_input(event: InputEvent) -> void:
 		if row < _tracks.size() and editable:
 			anchor_picked.emit(_tracks[row])
 		return
-	if label:
+	if label or time >= preview.player.cycle_duration():
 		return
-	if event.position.y < RULER_HEIGHT:
-		preview.player.seek(frame)
-		navigated.emit()
-		_sync()
-	elif editable:
+	if editable:
 		for segment in _segments:
 			if segment and frame >= segment.start_frame and frame <= segment.end_frame:
 				_select(segment)
 				return
 		segment_picked.emit()
 		_select(null)
-		preview.player.seek(frame)
+		preview.seek_time(time)
 		navigated.emit()
 
 
 func _draw() -> void:
-	if not preview or _count == 0:
+	if not preview or _count == 0 or _duration <= 0:
 		return
-	var cell := _cell_width()
 	var font := get_theme_default_font()
-	var step := 1 if cell >= 32 else (5 if cell >= 9 else 10)
 	var muted := Color("a9bdd4")
 	draw_rect(Rect2(Vector2.ZERO, size), Color("101722"))
 	if _extension > 0:
-		var start := size.x - _tail_width
-		draw_rect(Rect2(start, 0, _tail_width, size.y), Color("182c35"))
+		var start := _x(preview.player.cycle_duration())
+		draw_rect(Rect2(start, 0, size.x - start, size.y), Color("182c35"))
 		draw_line(Vector2(start, 0), Vector2(start, size.y), Color("76bea9"))
-		draw_string(font, Vector2(start + 5, 15), "Após ação +%.2f s" % _extension, HORIZONTAL_ALIGNMENT_LEFT, _tail_width - 5, 11, muted)
-		for tick in range(1, maxi(1, int(_tail_width / 80))):
-			var ratio := float(tick) / int(_tail_width / 80)
-			draw_string(font, Vector2(start + ratio * _tail_width, 45), "+%.2f s" % (ratio * _extension), HORIZONTAL_ALIGNMENT_LEFT, 75, 11, muted)
-	for i in _count:
-		var x := _gutter + cell * i
-		var major := i == 0 or i == _count - 1 or ((i + 1) % step == 0 and size.x - _tail_width - x > 50)
-		draw_line(Vector2(x, 17 if major else 21), Vector2(x, RULER_HEIGHT), muted)
-		if major:
-			var width := font.get_string_size(str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-			draw_string(font, Vector2(minf(x + 1, size.x - _tail_width - width - 2), 13), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, muted)
+		if size.x - start > 65:
+			draw_string(font, Vector2(start + 5, 45), "Após ação +%.2f s" % _extension, HORIZONTAL_ALIGNMENT_LEFT, size.x - start - 6, 11, muted)
+	var scale_x := _pixels_per_second()
 	for index in _segments.size():
 		var segment := _segments[index]
 		if not segment:
 			continue
 		var bottom := TRACK_TOP if _gutter > 0 else size.y
-		var rect := Rect2(_gutter + (segment.start_frame - 1) * cell, RULER_HEIGHT + 2,
-			segment.get_frame_count() * cell - 1, bottom - RULER_HEIGHT - 4)
+		var start := _x(preview.player.frame_time(segment.start_frame))
+		var end := _x(preview.player.frame_time(segment.end_frame + 1))
+		var rect := Rect2(start, RULER_HEIGHT + 2, maxf(1, end - start - 1), bottom - RULER_HEIGHT - 4)
 		var color := Color("3b668f") if index % 2 == 0 else Color("634b92")
 		draw_rect(rect, color.lightened(0.15) if selected == segment else color)
+		for time in preview.player.frame_occurrences(segment.start_frame, AnimationEvent.RepeatPolicy.EVERY_PASS, 2 / scale_x):
+			if _x(time) > start + 1:
+				draw_line(Vector2(_x(time), rect.position.y), Vector2(_x(time), rect.end.y), Color("92b5d6"))
 		if selected == segment:
 			draw_rect(rect, Color("8edaff"), false, 2.0)
 		var repeat := "%.2f s" % segment.repeat_seconds if segment.repeat_by_duration else "%d×" % segment.repeat_count
@@ -471,14 +535,19 @@ func _draw() -> void:
 			HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 12)
 	if _gutter > 0:
 		if _event_row:
-			_draw_events(cell)
+			_draw_events()
 		if %AnchorTracks.button_pressed:
-			_draw_keys(cell)
+			_draw_keys()
 		if %EffectTracks.button_pressed:
-			_draw_effects(cell)
+			_draw_effects()
 		if %CollisionTracks.button_pressed:
-			_draw_collisions(cell)
+			_draw_collisions()
+	var top := float(%TimeScroll.scroll_vertical)
+	draw_set_transform(Vector2(0, top))
+	_draw_ruler(font, muted)
+	draw_set_transform(Vector2.ZERO)
 	var head := _head_x()
+	draw_colored_polygon(PackedVector2Array([Vector2(head - 5, top), Vector2(head + 5, top), Vector2(head, top + 8)]), Color("75d8ff"))
 	draw_line(Vector2(head, 0), Vector2(head, size.y), Color("75d8ff"), 2.0)
 	if _gutter > 0:
 		var left := float(%TimeScroll.scroll_horizontal)
@@ -495,15 +564,36 @@ func _draw() -> void:
 			for i in _areas.size():
 				draw_string(font, Vector2(left + 6, _collision_top() + KEY_ROW * i + 16),
 					str(_areas[i].id), HORIZONTAL_ALIGNMENT_LEFT, 98, 12, %CollisionOverlay.COLORS[_kinds[i]])
-		if not %AnchorTracks.button_pressed:
-			return
-		for row in _tracks.size():
+		for row in (_tracks.size() if %AnchorTracks.button_pressed else 0):
 			var tint := Color("ffce64") if _highlight == _tracks[row] else muted
 			draw_string(font, Vector2(left + 6, _anchor_top() + KEY_ROW * row + 16),
 				str(_tracks[row]), HORIZONTAL_ALIGNMENT_LEFT, 98, 12, tint)
+		draw_rect(Rect2(left, top, _gutter, RULER_HEIGHT), Color("151f31"))
+		draw_string(font, Vector2(left + 6, top + 16), "Tempo (s)", HORIZONTAL_ALIGNMENT_LEFT, 98, 11, muted)
 
 
-func _draw_keys(cell: float) -> void:
+func _draw_ruler(font: Font, muted: Color) -> void:
+	draw_rect(Rect2(0, 0, size.x, RULER_HEIGHT), Color("101722"))
+	var scale_x := _pixels_per_second()
+	var step := pow(10.0, floorf(log(72.0 / scale_x) / log(10.0)))
+	if step * scale_x < 72:
+		step *= 2 if step * scale_x >= 36 else (5 if step * scale_x >= 14.4 else 10)
+	var scroll := %TimeScroll as ScrollContainer
+	var first := floori(_seconds(scroll.scroll_horizontal + _gutter) / step)
+	var last := ceili(_seconds(scroll.scroll_horizontal + scroll.size.x) / step)
+	for tick in range(first, last + 1):
+		var x := _x(tick * step)
+		if x > size.x:
+			break
+		draw_line(Vector2(x, 16), Vector2(x, RULER_HEIGHT), muted)
+		for j in range(1, 5):
+			var minor := x + j * step * scale_x / 5
+			draw_line(Vector2(minor, 21), Vector2(minor, RULER_HEIGHT), muted)
+		if x + 52 < size.x:
+			var label := ("%.3f s" if step < 0.01 else "%.2f s") % (tick * step)
+			draw_string(font, Vector2(x + 3, 13), label, HORIZONTAL_ALIGNMENT_LEFT, 68, 11, muted)
+
+func _draw_keys() -> void:
 	var action := preview.config.get_animation(preview.current_action)
 	if not action:
 		return
@@ -518,15 +608,18 @@ func _draw_keys(cell: float) -> void:
 		var row := _tracks.find(key.anchor_name)
 		if row < 0:
 			continue
-		var center := Vector2(_gutter + (key.frame - 0.5) * cell, _anchor_top() + (row + 0.5) * KEY_ROW)
-		var diamond := PackedVector2Array()
-		for axis in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
-			diamond.append(center + axis * 5)
-		var active := key.anchor_name == _highlight and key.frame == preview.player.source_frame()
-		draw_colored_polygon(diamond, Color.WHITE if active else Color("ffce64"))
+		for time in preview.player.frame_occurrences(key.frame, AnimationEvent.RepeatPolicy.EVERY_PASS, 2 / _pixels_per_second()):
+			var center := Vector2(_x(time), _anchor_top() + (row + 0.5) * KEY_ROW)
+			var diamond := PackedVector2Array()
+			for axis in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
+				diamond.append(center + axis * 5)
+			var active := key.anchor_name == _highlight and key.frame == preview.player.source_frame()
+			draw_colored_polygon(diamond, Color.WHITE if active else Color("ffce64"))
 
 
 func _get_tooltip(at_position: Vector2) -> String:
+	if at_position.y < %TimeScroll.scroll_vertical + RULER_HEIGHT:
+		return "Arraste para navegar · Ctrl + roda para zoom · Shift + roda para rolar"
 	if %EffectTracks.button_pressed and at_position.y >= _effect_top():
 		var index := floori((at_position.y - _effect_top()) / KEY_ROW)
 		if index < _effects.size() and _effects[index]:
@@ -535,18 +628,45 @@ func _get_tooltip(at_position: Vector2) -> String:
 			return "%s · início %d · %s" % [fx.effect_id, fx.start_frame, duration]
 	if not _event_row or _count == 0 or at_position.y < TRACK_TOP or at_position.y >= _anchor_top():
 		return ""
-	var frame := floori((at_position.x - _gutter) / _cell_width()) + 1
 	var names := PackedStringArray()
-	for i in _markers.get(frame, []):
-		names.append("%d · %s" % [frame, _events[i].event_name])
+	for i in _events_at(at_position.x):
+		names.append("%d · %s" % [_events[i].trigger_frame, _events[i].event_name])
 	return "\n".join(names)
 
 
-func _draw_events(cell: float) -> void:
+func _events_at(x: float) -> Array[int]:
+	var matches: Array[int] = []
+	var best := 6.0
+	for i in _events.size():
+		var event := _events[i]
+		if not event:
+			continue
+		for time in preview.player.frame_occurrences(event.trigger_frame, event.repeat_policy, 2 / _pixels_per_second()):
+			var distance := absf(_x(time) - x)
+			if distance > best:
+				continue
+			if distance < best:
+				matches.clear()
+				best = distance
+			matches.append(i)
+	return matches
+
+
+func _draw_events() -> void:
 	draw_rect(Rect2(0, TRACK_TOP, size.x, KEY_ROW), Color("202637"))
-	for frame: int in _markers:
-		var indices: Array = _markers[frame]
-		var x := _gutter + (frame - 0.5) * cell
+	var markers := {}
+	for i in _events.size():
+		var event := _events[i]
+		if not event:
+			continue
+		for time in preview.player.frame_occurrences(event.trigger_frame, event.repeat_policy, 2 / _pixels_per_second()):
+			if not markers.has(time):
+				markers[time] = []
+			markers[time].append(i)
+	for time: float in markers:
+		var indices: Array = markers[time]
+		var frame := _events[indices[0]].trigger_frame
+		var x := _x(time)
 		var tint := Color("68768c")
 		for i in indices:
 			if _events[i].enabled:
@@ -564,29 +684,23 @@ func _draw_events(cell: float) -> void:
 			draw_line(Vector2(x - 4, y + 15), Vector2(x + 4, y + 15), tint, 2)
 
 
-func _draw_effects(cell: float) -> void:
+func _draw_effects() -> void:
 	for i in _effects.size():
 		var fx := _effects[i]
 		if not fx:
 			continue
-		var window := preview.player.effect_window(fx, true)
-		if window.is_empty():
+		var last := preview.player.effect_window(fx, false, -1)
+		if last.is_empty():
 			continue
-		var tint := Color("409779") if window.active else Color("26534e")
-		var extra := preview.player.effect_end(fx) - preview.player.cycle_duration()
-		if extra > 0 and not fx.allow_overlap:
-			# Desenhar a última passagem quando ela é a que alcança a extensão.
-			window = preview.player.effect_window(fx, true, -1)
-		if extra > 0 and _extension > 0:
-			var tail := Rect2(size.x - _tail_width, _effect_top() + KEY_ROW * i + 3,
-				_tail_width * extra / _extension, KEY_ROW - 6)
-			draw_rect(tail, tint.lightened(0.12))
-			if i == selected_effect:
-				draw_rect(tail, Color("8cfacf"), false, 2)
-		for interval: Vector2 in window.ranges:
-			var x := _gutter + interval.x * cell
-			var width := maxf(2, (interval.y - interval.x) * cell)
+		var first: int = 1 if fx.repeat_policy == AnimationEvent.RepeatPolicy.EVERY_PASS else last.passage
+		for passage in range(first, last.passage + 1):
+			var window := preview.player.effect_window(fx, false, passage)
+			var x := _x(window.begin)
+			if x >= size.x:
+				continue
+			var width := maxf(2, _x(minf(window.end, _duration)) - x)
 			var rect := Rect2(x, _effect_top() + KEY_ROW * i + 3, width, KEY_ROW - 6)
+			var tint := Color("409779") if window.active else Color("26534e")
 			draw_rect(rect, tint if fx.enabled else Color("474957"))
 			if i == selected_effect:
 				draw_rect(rect, Color("8cfacf"), false, 2)
@@ -615,9 +729,8 @@ func reveal_collision(box: AnimationCollision) -> void:
 		_reveal_y.call_deferred(_collision_top() + row * KEY_ROW)
 
 
-func _draw_collisions(cell: float) -> void:
+func _draw_collisions() -> void:
 	var action := preview.config.get_animation(preview.current_action)
-	var body := preview.player.cycle_duration()
 	for i in _areas.size():
 		var box := _areas[i]
 		var y := _collision_top() + i * KEY_ROW
@@ -631,17 +744,9 @@ func _draw_collisions(cell: float) -> void:
 		if _kinds[i] != AnimationCollisionSet.Kind.HIT:
 			draw_rect(Rect2(_gutter, y + 6, size.x - _gutter, KEY_ROW - 12), color)
 			continue
-		if box.effect_id and action:
-			for interval in preview.player.hit_intervals(box, action):
-				for pair in preview.player.hit_ranges(interval):
-					draw_rect(Rect2(_gutter + pair.x * cell, y + 3, maxf(2, (pair.y - pair.x) * cell), KEY_ROW - 6), color)
-				if interval.end > body and _extension > 0:
-					var start := maxf(body, interval.begin)
-					var scale_x := _tail_width / _extension
-					draw_rect(Rect2(size.x - _tail_width + (start - body) * scale_x, y + 3,
-						(interval.end - start) * scale_x, KEY_ROW - 6), color)
-		else:
-			for pair in box.windows:
-				draw_rect(Rect2(_gutter + (pair.x - 1) * cell, y + 3, (pair.y - pair.x) * cell, KEY_ROW - 6), color)
+		var source := action if action else AnimationConfig.new()
+		for interval in preview.player.hit_intervals(box, source):
+			var x := _x(interval.begin)
+			draw_rect(Rect2(x, y + 3, maxf(2, _x(interval.end) - x), KEY_ROW - 6), color)
 		if preview.player.crossed_hits.has(box) and not active:
 			draw_circle(Vector2(_head_x(), y + KEY_ROW / 2), 4, Color.WHITE)

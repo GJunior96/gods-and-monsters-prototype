@@ -56,6 +56,15 @@ func test_curves(player: CharacterAnimationPlayer) -> void:
 		player.advance(1.5)
 		check(player.source_frame() == (18 if continuous else 11), "continuous versus restarted ramp")
 		check(player.current_pass == (1 if continuous else 2), "pass differs with ramp")
+		var times := player.frame_occurrences(14)
+		check(times.size() == 2 and player.frame_at_time(times[1]) == 14, "source mapping on second pass")
+		check(player.frame_occurrences(14, AnimationEvent.RepeatPolicy.LAST_PASS_ONLY)[0] == times[1],
+				"last-pass marker")
+		check(is_equal_approx(player.nearest_frame_time(times[1] - 0.001), times[1]), "snap across frame boundary")
+		check(player.elapsed == 1.5 and player.playback_rate() > 0, "queries preserve clock")
+		player.set_configured(false)
+		check(player.frame_occurrences(14).size() == 1 and player.frame_at_time(1.31) == 14, "original projection")
+		player.set_configured(true)
 	part.end_frame = 106
 	player.start(&"default", config)
 	check(not player.timeline_error.is_empty() and player.cycle_duration() == 10.5, "invalid range fallback")
@@ -152,9 +161,41 @@ func test_editor() -> void:
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
-	click.position = Vector2(44.5 * timeline.size.x / 105, 8)
+	var times := preview.player.frame_occurrences(45)
+	check(times.size() == 3 and times[0] < times[1] and times[1] < times[2], "three effective occurrences")
+	click.position = Vector2(timeline._x(times[0] + 0.002), 8)
 	timeline._gui_input(click)
 	check(not preview.is_playing() and preview.player.source_frame() == 45, "ruler navigation")
+	var motion := InputEventMouseMotion.new()
+	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+	motion.position = Vector2(timeline._x(times[1] + 0.003), 18)
+	timeline._gui_input(motion)
+	check(preview.player.current_pass == 2 and not preview.is_playing(), "paused while scrubbing")
+	check(is_equal_approx(preview.player.elapsed, times[1] + 0.003), "continuous time")
+	lab.get_node("%SnapTime").button_pressed = true
+	motion.position.x = timeline._x(times[2] + 0.001)
+	timeline._gui_input(motion)
+	check(is_equal_approx(preview.player.elapsed, times[2]) and preview.player.current_pass == 3, "snap third pass")
+	click.pressed = false
+	timeline._gui_input(click)
+	check(preview.is_playing() and not preview.dirty and preview.event_count == 0, "resume silently")
+	preview.pause()
+	var width: float = timeline.size.x
+	lab.get_node("%TimeIn").pressed.emit()
+	await frames(4)
+	check(timeline.size.x > width and lab.get_node("%TimeScroll").scroll_horizontal > 0, "zoom around playhead")
+	var wheel := InputEventMouseButton.new()
+	wheel.pressed = true
+	wheel.shift_pressed = true
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	var scroll := lab.get_node("%TimeScroll") as ScrollContainer
+	var previous := scroll.scroll_horizontal
+	timeline._gui_input(wheel)
+	check(scroll.scroll_horizontal < previous and not preview.is_playing(), "horizontal scroll while paused")
+	lab.get_node("%FitTime").pressed.emit()
+	await frames(4)
+	check(timeline.size.x == width and lab.get_node("%TimeScroll").scroll_horizontal == 0, "fit composition")
+	click.pressed = true
 	click.position.y = 36
 	timeline._gui_input(click)
 	check(timeline.selected.start_frame == 23, "select segment")

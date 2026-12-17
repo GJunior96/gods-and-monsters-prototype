@@ -436,6 +436,48 @@ func frame_time(source: int, passage := 1) -> float:
 	return time
 
 
+# Consultas sem seek. O frame de origem começa em 1, a distância expandida em 0.
+func frame_at_time(seconds: float) -> int:
+	return floori(_sample_position(seconds, false))
+
+
+func nearest_frame_time(seconds: float) -> float:
+	if seconds >= cycle_duration() or seconds <= 0.0:
+		return seconds
+	var index := floori(_distance_at(seconds))
+	var before := _time_at_distance(index)
+	var after := _time_at_distance(index + 1)
+	return before if seconds - before <= after - seconds else after
+
+
+func frame_occurrences(source: int, policy := AnimationEvent.RepeatPolicy.EVERY_PASS,
+		min_spacing := 0.0) -> PackedFloat64Array:
+	var times := PackedFloat64Array()
+	if source < 1 or source > _count:
+		return times
+	if configured:
+		for span in _spans:
+			var segment := span.segment
+			if source < segment.start_frame or source > segment.end_frame:
+				continue
+			var offset := source - segment.start_frame
+			var length := segment.get_frame_count()
+			var first := span.passes - 1 if policy == AnimationEvent.RepeatPolicy.LAST_PASS_ONLY else 0
+			var limit := span.passes if policy == AnimationEvent.RepeatPolicy.EVERY_PASS else first + 1
+			var passage := first
+			while passage < limit:
+				var time := span.time_at(offset + passage * length, fps)
+				times.append(time)
+				passage += 1
+				# Não materializar milhões de repetições menores que um pixel.
+				if min_spacing > 0 and passage < limit:
+					var local := minf(span.duration, time + min_spacing - span.start_time)
+					passage = maxi(passage, ceili((span.distance(local, fps) - offset) / length))
+			return times
+	times.append(frame_time(source))
+	return times
+
+
 func seek(source: int) -> void:
 	if _count > 0:
 		pause()

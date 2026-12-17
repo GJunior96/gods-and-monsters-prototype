@@ -147,14 +147,21 @@ func test_preview() -> void:
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
-	click.position = Vector2(timeline.size.x - timeline._tail_width * 0.5, 10)
+	click.position = Vector2(timeline._x((body + total) / 2), 10)
 	timeline._gui_input(click)
 	check(is_equal_approx(player.elapsed, (body + total) / 2), "timeline extended seek")
 	check(preview.event_count == 0, "silent idle and seek")
-	lab.frame_slider.value = 2.5
-	check(player.current_pass == 2 and not preview.in_extension(), "effective slider selects passage")
-	lab.frame_slider.value = total - 0.5
-	check(preview.in_extension() and is_equal_approx(player.elapsed, total - 0.5), "slider returns to extension")
+	click.pressed = false
+	timeline._gui_input(click)
+	check(not preview.is_playing(), "paused after release")
+	lab.frame_slider.value = 44
+	check(player.source_frame() == 45 and not preview.in_extension(), "frame slider keeps source coordinates")
+	click.position.x = timeline._x(total - 0.5)
+	click.pressed = true
+	timeline._gui_input(click)
+	click.pressed = false
+	timeline._gui_input(click)
+	check(preview.in_extension() and is_equal_approx(player.elapsed, total - 0.5), "ruler returns to extension")
 	lab.direction_selector.get_node("E").button_pressed = true
 	check(not preview.is_playing() and preview.in_extension() and is_equal_approx(player.elapsed, total - 0.5),
 			"paused extension survives direction change")

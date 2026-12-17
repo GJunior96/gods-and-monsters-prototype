@@ -303,6 +303,12 @@ A referência usa a cena WindBlast V5, oito orientações do anchor `launch`, la
 
 **Verificações da 8.8.2.** Godot 4.5.1 headless, editor, inicialização e dez cenas do Lab a 60 FPS fixos. Foram 531 verificações, zero falhas e saída 0 após corrigir a retomada no descarte. Cobertura com Shogar em passagem acelerada de `storm_eye`, extensão de efeito móvel, seleção nos editores, políticas de eventos e direções ausentes em dados de teste. O ambiente possui apenas Shogar. A troca entre personagens distintos ainda requer validação com outro conjunto de sprites.
 
+**8.8.3 — Navegação temporal.** Em Edit e Game Preview, a régua usa segundos efetivos em toda a composição, incluindo as extensões de efeitos e hitboxes. As divisões internas dos segmentos indicam passagens. Marcadores e intervalos acompanham as curvas, repetições e políticas configuradas. O Frame Slider percorre exclusivamente os frames de origem, mesmo em composições estendidas. A seleção nas trilhas continua separada da navegação.
+
+Clicar ou arrastar na régua suspende o avanço durante o gesto e reconstrói a apresentação sem emitir eventos. Ao soltar, o preview retoma o estado anterior. No fim de uma composição sem loop, permanece no último instante. Snap aproxima o cursor do limite de frame mais próximo durante a ação corporal. Após a ação, a navegação continua livre. Usar os botões − e + ou Ctrl + roda para zoom temporal, Shift + roda ou a barra horizontal para rolar e Enquadrar para ver toda a composição. A régua permanece visível ao rolar as trilhas verticalmente.
+
+**Verificações da 8.8.3.** Godot 4.5.1 com `--headless --path .`, editor, inicialização e dez cenas do Lab com `--fixed-fps 60 --quit-after 300`. Foram 550 verificações, zero falhas e saída 0. Capturas em 1200 × 720 e 640 × 360 com `storm_eye` e efeitos temporários confirmaram o enquadramento, os indicadores e a régua fixa. A edição direta das barras e marcadores permanece na 8.8.5.
+
 **Limite da etapa 8.** O mínimo jogável inclui o projétil linear do Wind Burst, acerto isolado por execução e um upgrade de velocidade. Trajetórias guiadas, ricochetes, perfuração avançada, pooling, migração geral do elenco, balanceamento e editor de projéteis ficam para o desenvolvimento futuro.
 
 ## Persistência e validação incremental
@@ -349,7 +355,7 @@ Marcar uma etapa somente após cumprir seus critérios de conclusão e registrar
   - [ ] 8.8 Acabamento do Lab
     - [x] 8.8.1 Grid de direções — validação manual concluída
     - [x] 8.8.2 Preservação do estado de reprodução e da direção nas trocas de seleção — validação manual concluída
-    - [ ] 8.8.3 Navegação em tempo efetivo, playhead, zoom temporal, rolagem, enquadramento e snap opcional
+    - [x] 8.8.3 Navegação em tempo efetivo, playhead, zoom temporal, rolagem, enquadramento e snap opcional — validação manual concluída
     - [ ] 8.8.4 Undo/Redo por configuração de trabalho e atalhos locais respeitando o foco
     - [ ] 8.8.5 Edição direta de keyframes, eventos, efeitos, janelas e segmentos na timeline
     - [ ] 8.8.6 Proteção contra perda de alterações, feedback e acabamento visual dos três modos

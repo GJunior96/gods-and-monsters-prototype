@@ -1032,9 +1032,35 @@ size_flags_horizontal = 3
 horizontal_alignment = 2
 clip_text = true
 
-[node name="TimeStatus" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout"]
+[node name="TimeTools" type="HBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout"]
+
+[node name="TimeStatus" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout/TimeTools"]
 unique_name_in_owner = true
+size_flags_horizontal = 3
 clip_text = true
+
+[node name="TimeOut" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout/TimeTools"]
+unique_name_in_owner = true
+text = "−"
+tooltip_text = "Reduzir zoom temporal"
+custom_minimum_size = Vector2(26, 0)
+
+[node name="TimeIn" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout/TimeTools"]
+unique_name_in_owner = true
+text = "+"
+tooltip_text = "Ampliar zoom temporal"
+custom_minimum_size = Vector2(26, 0)
+
+[node name="FitTime" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout/TimeTools"]
+unique_name_in_owner = true
+text = "Enquadrar"
+tooltip_text = "Mostrar toda a composição"
+
+[node name="SnapTime" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout/TimeTools"]
+unique_name_in_owner = true
+text = "Snap"
+tooltip_text = "Ajustar ao início do frame mais próximo durante a ação"
+toggle_mode = true
 
 [node name="TimeScroll" type="ScrollContainer" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout"]
 unique_name_in_owner = true
