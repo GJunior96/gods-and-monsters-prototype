@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attacks/attack_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/systems/combat/attacks/attack_pattern_projectile.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/systems/combat/hit/damage_policy.gd" id="3"]
+
+[sub_resource type="Resource" id="Projectile"]
+script = ExtResource("2")
+
+[sub_resource type="Resource" id="Damage"]
+script = ExtResource("3")
+
+[resource]
+script = ExtResource("1")
+pattern = SubResource("Projectile")
+hit_policy = SubResource("Damage")
+attack_id = &"wind_burst"
+damage = 20.0
+cooldown = 0.85
+animation_action = &"wind_blast"
+projectile_effect_id = &"wind_blast_v5"
+projectile_range = 175.0
+projectile_lifetime = 2.5

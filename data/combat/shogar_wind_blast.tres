@@ -1,0 +1,105 @@
+[gd_resource type="Resource" script_class="AnimationConfig" load_steps=19 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/animation/animation_config.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/animation/animation_anchor.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/animation/animation_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/animation/animation_collision.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/resources/animation/animation_collision_set.gd" id="5"]
+[ext_resource type="PackedScene" path="res://assets/effects/wind/wind_blast/wind_blast_v5.tscn" id="6"]
+
+[sub_resource type="Resource" id="Launch_e"]
+script = ExtResource("2")
+anchor_name = &"launch"
+direction = "e"
+position = Vector2(0, -54)
+rotation_degrees = 0.0
+
+[sub_resource type="Resource" id="Launch_se"]
+script = ExtResource("2")
+anchor_name = &"launch"
+direction = "se"
+position = Vector2(0, -54)
+rotation_degrees = 45.0
+
+[sub_resource type="Resource" id="Launch_s"]
+script = ExtResource("2")
+anchor_name = &"launch"
+direction = "s"
+position = Vector2(0, -54)
+rotation_degrees = 90.0
+
+[sub_resource type="Resource" id="Launch_sw"]
+script = ExtResource("2")
+anchor_name = &"launch"
+direction = "sw"
+position = Vector2(0, -54)
+rotation_degrees = 135.0
+
+[sub_resource type="Resource" id="Launch_w"]
+script = ExtResource("2")
+anchor_name = &"launch"
+direction = "w"
+position = Vector2(0, -54)
+rotation_degrees = 180.0
+
+[sub_resource type="Resource" id="Launch_nw"]
+script = ExtResource("2")
+anchor_name = &"launch"
+direction = "nw"
+z_index = -1
+position = Vector2(0, -54)
+rotation_degrees = -135.0
+
+[sub_resource type="Resource" id="Launch_n"]
+script = ExtResource("2")
+anchor_name = &"launch"
+direction = "n"
+z_index = -1
+position = Vector2(0, -54)
+rotation_degrees = -90.0
+
+[sub_resource type="Resource" id="Launch_ne"]
+script = ExtResource("2")
+anchor_name = &"launch"
+direction = "ne"
+z_index = -1
+position = Vector2(0, -54)
+rotation_degrees = -45.0
+
+[sub_resource type="Resource" id="Wind"]
+script = ExtResource("3")
+effect_id = &"wind_blast_v5"
+scene = ExtResource("6")
+start_frame = 9
+use_seconds = true
+duration_seconds = 2.0
+anchor_name = &"launch"
+placement = 2
+finish_independently = true
+travel_speed = 140.0
+offset = Vector2(28, 0)
+scale = Vector2(0.5, 0.5)
+
+[sub_resource type="CircleShape2D" id="Front"]
+radius = 24.0
+
+[sub_resource type="Resource" id="Impact"]
+script = ExtResource("4")
+id = &"gust_front"
+effect_id = &"wind_blast_v5"
+shape = SubResource("Front")
+windows = Array[Vector2]([Vector2(0.13, 1.15)])
+
+[sub_resource type="Resource" id="Hits"]
+script = ExtResource("5")
+kind = 2
+shapes = Array[ExtResource("4")]([SubResource("Impact")])
+
+[resource]
+script = ExtResource("1")
+action_name = &"wind_blast"
+base_fps = 60.0
+loop = false
+anchors = Array[ExtResource("2")]([SubResource("Launch_e"), SubResource("Launch_se"), SubResource("Launch_s"), SubResource("Launch_sw"), SubResource("Launch_w"), SubResource("Launch_nw"), SubResource("Launch_n"), SubResource("Launch_ne")])
+effects = Array[ExtResource("3")]([SubResource("Wind")])
+collisions = Array[ExtResource("5")]([SubResource("Hits")])

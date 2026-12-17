@@ -287,6 +287,12 @@ Cada execução vinculada resolve suas hitboxes pelo próprio relógio e compart
 
 **Verificações da 8.6.** Godot 4.5.1 em modo headless, editor, inicialização e 11 cenas a 60 FPS fixos. Foram 262 verificações, incluindo 22 da nova cena, zero falhas e saída 0. Para comparar as rajadas, executar `res://tests/upgrades/test_projectile_speed.tscn -- manual` com Shogar. O upgrade de teste é aplicado após o início da primeira execução e antes do lançamento. As rajadas percorrem 210 px a 140 e 280 px/s, respectivamente, mantendo o visual por 2 s. O Resource de teste fica fora do catálogo de progressão do jogo.
 
+**Wind Burst da 8.7.** `scenes/player/shogar_validation.tscn` equipa uma cópia da espada com o Slash original e `data/combat/wind_burst.tres`. A ação é `wind_blast`, com trilha Traveling `wind_blast_v5`. A montagem prioriza a ação salva no Lab. Na validação, o arquivo de Shogar continha apenas `storm_eye`, então a cena acrescenta `data/combat/shogar_wind_blast.tres` a uma cópia em memória quando falta a ação. A cena principal, a espada inicial e os arquivos em assets permanecem inalterados.
+
+A referência usa a cena WindBlast V5, oito orientações do anchor `launch`, lançamento no frame de origem 9 e hitbox na frente da rajada entre 0,13 e 1,15 s desde o lançamento. A velocidade inicial é 140 px/s, o alcance é 175 px, a vida máxima é 2,5 s e o visual dura 2 s. São valores para validação. O upgrade dobra a velocidade apenas na segunda execução de cada par.
+
+**Verificações da 8.7.** Godot 4.5.1, editor, inicialização, dez regressões headless e cenário integrado com renderização em 640 × 360. Foram 701 verificações, incluindo 139 no cenário integrado, zero falhas e saída 0. Conferidas capturas da origem, sobreposição e trajetórias verticais. Para repetir, executar `res://tests/combat/test_wind_burst.tscn -- manual` sem tocar nos controles durante os primeiros 27 s. Em cada direção, o Slash elimina um alvo próximo por disparo. O alvo distante recebe o primeiro impacto após o retorno a idle e cai com o segundo. Ao final, a câmera volta ao centro e o controle continua disponível. Para automação a 60 FPS fixos, usar limite de 2100 frames sem o argumento manual.
+
 **Limite da etapa 8.** O mínimo jogável inclui o projétil linear do Wind Burst, acerto isolado por execução e um upgrade de velocidade. Trajetórias guiadas, ricochetes, perfuração avançada, pooling, migração geral do elenco, balanceamento e editor de projéteis ficam para o desenvolvimento futuro.
 
 ## Persistência e validação incremental
@@ -329,5 +335,5 @@ Marcar uma etapa somente após cumprir seus critérios de conclusão e registrar
   - [x] 8.4 Movimento e projétil linear
   - [x] 8.5 Colisões físicas — validação manual concluída
   - [x] 8.6 Modificadores e upgrades — validação manual concluída
-  - [ ] 8.7 Wind Burst completo
+  - [ ] 8.7 Wind Burst completo — implementação e regressões concluídas, validação manual pendente
   - [ ] 8.8 Acabamento do Lab

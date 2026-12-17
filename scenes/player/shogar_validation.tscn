@@ -1,0 +1,15 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/animation/character_body_animation.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/player/shogar_validation.gd" id="3"]
+
+[node name="ShogarValidation" type="Node2D"]
+script = ExtResource("3")
+
+[node name="Player" parent="." instance=ExtResource("1")]
+rotation = 3.1415927
+
+[node name="BodyAnimation" type="Node2D" parent="Player"]
+script = ExtResource("2")
+character_path = "res://assets/characters/shogar"
