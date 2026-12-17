@@ -172,6 +172,11 @@ func test_editor() -> void:
 	click.pressed = true
 	click.position = Vector2(timeline._gutter + 22.5 * (timeline.size.x - timeline._gutter) / 105,
 		timeline.TRACK_TOP + timeline.KEY_ROW * (timeline._tracks.find(id) + 0.5))
+	var before_pick: float = preview.player.elapsed
+	preview.play()
+	timeline._gui_input(click)
+	check(preview.player.elapsed == before_pick and preview.is_playing() and editor.selected == id, "anchor selection preserves clock")
+	click.position.y = 5
 	timeline._gui_input(click)
 	check(preview.player.source_frame() == 23 and editor.selected == id, "timeline selects source key")
 	preview.set_animation("storm_eye", "e")

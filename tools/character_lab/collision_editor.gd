@@ -255,8 +255,6 @@ func _pick_index(index: int) -> void:
 func pick(box: AnimationCollision, category_id: int) -> void:
 	if not editable:
 		return
-	preview.pause()
-	paused.emit()
 	%EventEditor.clear_selection()
 	%EffectEditor.clear_selection()
 	%AnchorEditor.clear_selection()
@@ -480,7 +478,14 @@ func _edit(value: float, id: String) -> void:
 	_commit()
 
 
+func _pause_drag() -> void:
+	if preview.is_playing():
+		preview.pause()
+		paused.emit()
+
+
 func drag_position(point: Vector2) -> void:
+	_pause_drag()
 	selected.offset = point
 	fields.x.set_value_no_signal(point.x)
 	fields.y.set_value_no_signal(point.y)
@@ -488,6 +493,7 @@ func drag_position(point: Vector2) -> void:
 
 
 func drag_size(point: Vector2) -> void:
+	_pause_drag()
 	if selected.shape is RectangleShape2D:
 		fields.width.value = absf(point.x) * 2
 		fields.height.value = absf(point.y) * 2

@@ -376,21 +376,16 @@ func _gui_input(event: InputEvent) -> void:
 	var label: bool = event.position.x < _gutter + %TimeScroll.scroll_horizontal and _gutter > 0
 	var area := floori((event.position.y - _collision_top()) / KEY_ROW)
 	if %CollisionTracks.button_pressed and area >= 0 and area < _areas.size():
-		if not label:
-			if _extension > 0 and event.position.x >= size.x - _tail_width:
-				preview.seek_time(preview.total_duration() - (size.x - event.position.x) * _extension / _tail_width)
-			else:
-				preview.player.seek(frame)
-			navigated.emit()
 		if editable:
 			%CollisionEditor.pick(_areas[area], _kinds[area])
 		_sync()
 		return
 	if not label and _extension > 0 and event.position.x >= size.x - _tail_width:
-		var fraction: float = 1.0 - (size.x - event.position.x) / _tail_width
-		preview.seek_time(preview.player.cycle_duration() + fraction * _extension)
-		navigated.emit()
-		if editable and %EffectTracks.button_pressed and event.position.y >= _effect_top():
+		if event.position.y < RULER_HEIGHT:
+			var fraction: float = 1.0 - (size.x - event.position.x) / _tail_width
+			preview.seek_time(preview.player.cycle_duration() + fraction * _extension)
+			navigated.emit()
+		elif editable and %EffectTracks.button_pressed and event.position.y >= _effect_top():
 			var index := floori((event.position.y - _effect_top()) / KEY_ROW)
 			if index < _effects.size():
 				effect_picked.emit(index)
@@ -407,18 +402,12 @@ func _gui_input(event: InputEvent) -> void:
 		if %EffectTracks.button_pressed and event.position.y >= _effect_top():
 			var fx_row := floori((event.position.y - _effect_top()) / KEY_ROW)
 			if fx_row < _effects.size() and editable:
-				if not label:
-					preview.player.seek(frame)
-					navigated.emit()
 				effect_picked.emit(fx_row)
 			return
 		if not %AnchorTracks.button_pressed:
 			return
 		var row := floori((event.position.y - _anchor_top()) / KEY_ROW)
 		if row < _tracks.size() and editable:
-			if not label:
-				preview.player.seek(frame)
-				navigated.emit()
 			anchor_picked.emit(_tracks[row])
 		return
 	if label:

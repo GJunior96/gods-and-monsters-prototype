@@ -249,8 +249,12 @@ func test_lab() -> void:
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
-	click.position = Vector2(3, timeline._effect_top() + (initial + 1.5) * timeline.KEY_ROW)
+	click.position = Vector2(timeline._gutter + 2, timeline._effect_top() + (initial + 1.5) * timeline.KEY_ROW)
+	player.play()
+	var before_pick: float = player.elapsed
 	timeline._gui_input(click)
+	check(player.playback_rate() > 0 and player.elapsed == before_pick, "effect selection preserves playback")
+	player.pause()
 	check(editor.selected == initial + 1, "track selects effect")
 	lab.get_node("%FxName").text = str(action.effects[initial].effect_id)
 	editor._edit()

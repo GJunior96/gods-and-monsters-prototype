@@ -1,7 +1,6 @@
 extends VBoxContainer
 
 signal events_changed
-signal navigated
 
 @onready var timeline = %Timeline
 var preview: CharacterPreview
@@ -81,8 +80,6 @@ func select_event(index: int) -> void:
 	timeline._select(null)
 	selected = index
 	var event := _events[index]
-	preview.player.seek(event.trigger_frame)
-	navigated.emit()
 	%EventList.select(index)
 	timeline.selected_event = index
 	timeline.queue_redraw()

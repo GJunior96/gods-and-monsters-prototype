@@ -156,6 +156,7 @@ func _sync_idle() -> void:
 
 
 func load_character(path: String) -> void:
+	var resume := current_action.is_empty() or is_playing()
 	_clear_idle()
 	effects.clear()
 	effects.hidden.clear()
@@ -176,7 +177,9 @@ func load_character(path: String) -> void:
 
 	if not actions.is_empty():
 		var first_action := "idle" if actions.has("idle") else actions[0]
-		set_animation(first_action, "s")
+		set_animation(first_action, current_direction)
+		if not resume:
+			pause()
 		if not is_finite(config.ground_y) and get_frame_count() > 0:
 			_initial_ground = CharacterFrames.ground_offset(sprite)
 		_apply_ground()
@@ -191,7 +194,7 @@ func _load_frames(action: String, direction: String) -> SpriteFrames:
 	return CharacterFrames.load_frames(character_path, action, direction, animation_fps)
 
 
-func set_animation(action: String, direction: String = "s") -> void:
+func set_animation(action: String, direction: String = "") -> void:
 	if not actions.has(action):
 		return
 
@@ -203,9 +206,13 @@ func set_animation(action: String, direction: String = "s") -> void:
 	if directions.is_empty():
 		return
 
+	if direction.is_empty():
+		direction = current_direction
 	if not directions.has(direction):
-		direction = directions[0]
+		direction = "s" if directions.has("s") else directions[0]
 
+	var rotating := action == current_action and direction != current_direction
+	var resume := current_action.is_empty() or is_playing()
 	var animation_id: String = action + "_" + direction
 
 	if not sprite.sprite_frames.has_animation(animation_id):
@@ -219,7 +226,13 @@ func set_animation(action: String, direction: String = "s") -> void:
 	current_action = action
 	current_direction = direction
 
-	player.start(animation_id, config.get_animation(action), direction)
+	if rotating:
+		player.switch_direction(animation_id, direction, config.get_animation(action))
+		_process(0.0)
+	else:
+		player.start(animation_id, config.get_animation(action), direction)
+		if not resume:
+			pause()
 	animation_changed.emit(action, direction)
 
 
@@ -424,6 +437,8 @@ func discard_changes() -> void:
 	_load_config()
 	_apply_ground()
 	set_animation(current_action, current_direction)
+	if get_frame_count() > 0:
+		play()
 
 
 func save_changes() -> Error:

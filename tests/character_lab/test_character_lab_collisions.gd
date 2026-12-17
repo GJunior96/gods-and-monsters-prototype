@@ -123,7 +123,11 @@ func test_preview() -> void:
 	check(is_equal_approx(original.shape.radius, 15), "resize handle")
 	areas._scope(1)
 	areas._scope(2)
+	preview.play()
+	var before_pick: float = preview.player.elapsed
 	areas._pick_index(0)
+	check(preview.is_playing() and preview.player.elapsed == before_pick, "collision selection preserves playback")
+	preview.pause()
 	areas.fields.radius.value = 24
 	check(original.shape.radius != 24 and areas._level() == 2, "isolated directional override")
 	areas._inherit()

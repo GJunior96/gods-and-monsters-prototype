@@ -98,6 +98,16 @@ func test_shogar() -> void:
 	check(preview.get_frame_count() == 105 and lab.loop_checkbox.button_pressed == initial_loop
 		and preview.player.fps == initial_fps, "storm settings")
 	check(preview.sprite.sprite_frames.get_animation_names().size() == 1, "only selected direction")
+	preview.seek_time(2.5)
+	var frame := preview.player.source_frame()
+	lab.direction_selector.get_node("E").button_pressed = true
+	check(not preview.is_playing() and preview.player.current_pass == 2 and preview.player.elapsed == 2.5
+			and preview.player.source_frame() == frame, "paused direction preserves accelerated passage")
+	preview.play()
+	lab.direction_selector.get_node("NE").button_pressed = true
+	lab.zoom_slider.value = 1.5
+	check(preview.is_playing() and preview.player.elapsed == 2.5 and preview.current_direction == "ne",
+			"playing direction and zoom preserve time")
 	preview.player.seek(1)
 	check(preview.sprite.frame == 0, "first frame")
 	lab.frame_slider.value = 104
@@ -130,7 +140,19 @@ func test_shogar() -> void:
 	var walk := preview.actions.find("walk")
 	lab.animation_selector.select(walk)
 	lab.animation_selector.item_selected.emit(walk)
-	check(preview.is_playing() and preview.player.source_frame() == 1, "shorter action starts normally")
+	check(not preview.is_playing() and preview.player.source_frame() == 1, "shorter action starts paused after scrub")
+	check(preview.current_direction == "ne", "direction retained across actions")
+	preview.play()
+	lab.animation_selector.select(storm)
+	lab.animation_selector.item_selected.emit(storm)
+	check(preview.is_playing() and preview.player.elapsed == 0, "changing action while playing")
+	preview.load_character(preview.character_path)
+	check(preview.is_playing() and preview.current_direction == "ne" and preview.current_action == "idle",
+			"character load preserves playing direction")
+	preview.seek_time(0.2)
+	preview.load_character(preview.character_path)
+	check(not preview.is_playing() and preview.current_direction == "ne" and preview.player.elapsed == 0,
+			"character load resets time without resuming")
 	await frames(3)
 	var panel := lab.get_node("UI/PanelContainer") as Control
 	check(panel.get_rect().end.y <= get_viewport_rect().size.y, "controls fit viewport")

@@ -133,6 +133,8 @@ func test_loops(player: CharacterAnimationPlayer, frameset: SpriteFrames) -> voi
 		"exact boundary across two full cycles")
 	player.advance(0.001)
 	check(fired.size() == 8 and player.cycle == 3, "no duplicate on wrap")
+	player.switch_direction(&"default", "e", config)
+	check(player.cycle == 3 and fired.size() == 8, "rotation preserves cycle without emission")
 	player.seek(1)
 	player.play()
 	player.advance(0.05)
@@ -140,6 +142,7 @@ func test_loops(player: CharacterAnimationPlayer, frameset: SpriteFrames) -> voi
 	player.play()
 	player.advance(0.05)
 	check(fired.size() == 9 and fired.back().cycle == 3, "seek preserves once policies")
+	check(fired.back().direction == "e", "future events reflect new facing")
 	var other := AnimatedSprite2D.new()
 	other.sprite_frames = frameset
 	var independent := CharacterAnimationPlayer.new(other)
@@ -237,7 +240,10 @@ func test_editor() -> void:
 	click.position = Vector2(timeline._gutter + 44.5 * (timeline.size.x - timeline._gutter) / 105,
 		timeline.TRACK_TOP + 12)
 	check(timeline._get_tooltip(click.position).contains("pulse_second"), "shared marker tooltip")
+	preview.seek_time(0.35)
+	preview.play()
 	timeline._gui_input(click)
+	check(preview.is_playing() and is_equal_approx(preview.player.elapsed, 0.35), "marker preserves time and playback")
 	check(editor.selected == initial and preview.event_count == 0, "silent marker selection")
 	timeline._gui_input(click)
 	check(editor.selected == initial + 1, "cycle through shared frame")

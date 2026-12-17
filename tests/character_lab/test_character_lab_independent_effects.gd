@@ -155,6 +155,11 @@ func test_preview() -> void:
 	check(player.current_pass == 2 and not preview.in_extension(), "effective slider selects passage")
 	lab.frame_slider.value = total - 0.5
 	check(preview.in_extension() and is_equal_approx(player.elapsed, total - 0.5), "slider returns to extension")
+	lab.direction_selector.get_node("E").button_pressed = true
+	check(not preview.is_playing() and preview.in_extension() and is_equal_approx(player.elapsed, total - 0.5),
+			"paused extension survives direction change")
+	check(preview._idle_sprite.visible and is_equal_approx(preview.effects.instances[[fx, 1]].last_age, 1.5),
+			"idle and traveling effect reconstructed at original age")
 	preview.play()
 	preview._process(2.0)
 	check(not preview.is_playing() and preview.effects.instances.is_empty(), "finish at preview end")

@@ -38,7 +38,7 @@ func _ready() -> void:
 	%AnchorY.value_changed.connect(_change.bind(&"y"))
 	%AnchorAngle.value_changed.connect(_change.bind(&"rotation_degrees"))
 	%AnchorLayer.value_changed.connect(_change.bind(&"z_index"))
-	overlay.picked.connect(_pick)
+	overlay.picked.connect(select_anchor)
 	overlay.moved.connect(_change.bind(&"position"))
 	timeline.anchor_picked.connect(select_anchor)
 	timeline.segment_picked.connect(clear_selection)
@@ -115,11 +115,6 @@ func select_anchor(id: StringName) -> void:
 	%AnchorVisible.set_pressed_no_signal(not overlay.is_hidden(preview, id))
 	%KeyFrame.max_value = preview.get_frame_count()
 	_reload()
-
-
-func _pick(id: StringName) -> void:
-	_pause_at_frame()
-	select_anchor(id)
 
 
 func _pause_at_frame() -> void:

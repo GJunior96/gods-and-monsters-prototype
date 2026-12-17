@@ -110,6 +110,12 @@ func test_controls(lab: TestLab) -> void:
 	lab._update_direction_selector()
 	check(sprite.speed_scale == 1.5 and lab.camera.zoom == Vector2.ONE * 1.25, "speed and zoom")
 	check(sprite.scale == scale_before and sprite.sprite_frames.get_animation_speed(sprite.animation) == 12.0, "scale and FPS")
+	lab.character_preview.available_directions["idle"] = ["e", "s"]
+	lab.character_preview.set_animation("idle")
+	check(lab.character_preview.current_direction == "s", "prefer south when facing unavailable")
+	lab.character_preview.available_directions["walk"] = ["ne", "n"]
+	lab.character_preview.set_animation("walk")
+	check(lab.character_preview.current_direction == "ne", "first available without south")
 
 
 func test_zoom_layout(lab: TestLab) -> void:

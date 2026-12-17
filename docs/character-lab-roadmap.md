@@ -299,6 +299,10 @@ A referência usa a cena WindBlast V5, oito orientações do anchor `launch`, la
 
 **Verificações da 8.8.1.** Godot 4.5.1, editor e inicialização headless. Manutenção, preview e fundação somaram 117 verificações, zero falhas e saída 0. Cliques simulados e capturas em 1200 × 720 e 640 × 360 confirmaram a seleção nos três modos.
 
+**8.8.2 — Estado de reprodução.** Mudar a direção preserva o tempo efetivo (limitado à duração disponível), a passagem e o ciclo sem repetir eventos. A apresentação é reconstruída inclusive durante efeitos após o retorno a idle. Trocar de ação ou personagem volta ao início mantendo Play/Pause e a direção, com preferência por Sul e depois pela primeira direção disponível quando necessário. O carregamento de personagem prioriza idle. Seleção de âncoras, eventos, efeitos e colisões e mudanças de zoom não deslocam o relógio. A régua e o Frame Slider continuam disponíveis para navegação explícita. O descarte mantém a reinicialização da reprodução.
+
+**Verificações da 8.8.2.** Godot 4.5.1 headless, editor, inicialização e dez cenas do Lab a 60 FPS fixos. Foram 531 verificações, zero falhas e saída 0 após corrigir a retomada no descarte. Cobertura com Shogar em passagem acelerada de `storm_eye`, extensão de efeito móvel, seleção nos editores, políticas de eventos e direções ausentes em dados de teste. O ambiente possui apenas Shogar. A troca entre personagens distintos ainda requer validação com outro conjunto de sprites.
+
 **Limite da etapa 8.** O mínimo jogável inclui o projétil linear do Wind Burst, acerto isolado por execução e um upgrade de velocidade. Trajetórias guiadas, ricochetes, perfuração avançada, pooling, migração geral do elenco, balanceamento e editor de projéteis ficam para o desenvolvimento futuro.
 
 ## Persistência e validação incremental
@@ -344,7 +348,7 @@ Marcar uma etapa somente após cumprir seus critérios de conclusão e registrar
   - [ ] 8.7 Wind Burst completo — implementação e regressões concluídas, validação manual pendente
   - [ ] 8.8 Acabamento do Lab
     - [x] 8.8.1 Grid de direções — validação manual concluída
-    - [ ] 8.8.2 Preservação do estado de reprodução e da direção nas trocas de seleção
+    - [x] 8.8.2 Preservação do estado de reprodução e da direção nas trocas de seleção — validação manual concluída
     - [ ] 8.8.3 Navegação em tempo efetivo, playhead, zoom temporal, rolagem, enquadramento e snap opcional
     - [ ] 8.8.4 Undo/Redo por configuração de trabalho e atalhos locais respeitando o foco
     - [ ] 8.8.5 Edição direta de keyframes, eventos, efeitos, janelas e segmentos na timeline

@@ -104,6 +104,27 @@ func start(animation: StringName, config: AnimationConfig = null, direction: Str
 	_begin(_sprite.sprite_frames.get_frame_count(animation), config, direction)
 
 
+# Trocar apenas a apresentação direcional mantém o ciclo e a emissão já registrada.
+func switch_direction(animation: StringName, direction: String, config: AnimationConfig) -> void:
+	_direction = direction
+	_sprite.animation = animation
+	var count := _sprite.sprite_frames.get_frame_count(animation)
+	if count != _count or config != _config:
+		_count = count
+		refresh_events(config)
+		_rebuild()
+	refresh_anchors(_config)
+	crossed_hits.clear()
+	var duration := preview_duration(_config)
+	elapsed = minf(elapsed, duration)
+	_ended = elapsed >= duration
+	if _playing:
+		_sprite.play()
+	else:
+		_sprite.pause()
+	_present()
+
+
 # Execução sem apresentação. Uma ação de ataque percorre todas as passagens uma vez.
 func start_timeline(count: int, config: AnimationConfig, direction: String) -> void:
 	fps = config.base_fps

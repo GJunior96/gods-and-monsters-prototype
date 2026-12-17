@@ -76,7 +76,6 @@ func _connect_signals() -> void:
 	%CollisionEditor.paused.connect(_update_play_pause_button)
 	%EffectEditor.effects_changed.connect(_on_effects_changed)
 	%EventEditor.events_changed.connect(_on_events_changed)
-	%EventEditor.navigated.connect(_update_play_pause_button)
 	%EventLogToggle.toggled.connect(_toggle_history)
 	%AnchorEditor.anchors_changed.connect(_on_anchors_changed)
 	%AnchorEditor.paused.connect(_update_play_pause_button)
@@ -222,7 +221,7 @@ func _on_character_selected(index: int) -> void:
 func _on_animation_selected(_index: int) -> void:
 	var action: String = _get_selected_animation()
 
-	character_preview.set_animation(action, "s")
+	character_preview.set_animation(action)
 	_update_direction_selector()
 	_apply_playback_settings()
 	_update_play_pause_button()
