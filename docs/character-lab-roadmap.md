@@ -253,7 +253,7 @@ Manter as oito subetapas na mesma branch, com commits separados. Validar cada en
 
 **Validação temporária da 8.1.** Em `main.tscn`, o nó opcional `Player/BodyAnimation` seleciona Shogar. A pose `storm_eye` acompanha o sinal de ataque para validar a reprodução corporal. O Slash mantém seus próprios tempos e efeitos. Sem apresentação configurada ou sem sprites, o jogador mantém o visual anterior. O Lab e o gameplay usam a mesma convenção de frames de origem a partir de 1 e índices internos a partir de 0.
 
-**Verificações da 8.1.** Godot 4.5.1 com `--headless --path .`, editor (`--editor --quit`) e inicialização (`--quit-after 120`). As dez cenas do Lab, execução e direção de ataques e inicialização dos atributos do jogador somaram 765 verificações, zero falhas e saída 0. Com `--fixed-fps 60`, usar `--quit-after 300` nas cenas de teste e 900 para direção de ataques, que excedeu o limite inicial. A comparação com Shogar incluiu textura, frame, progresso e passagem em cinco instantes nas oito direções. Capturas da cena principal conferidas em 640 × 360. Validar interativamente as transições e a fluidez antes de avançar.
+**Verificações da 8.1.** Godot 4.5.1 com `--headless --path .`, editor (`--editor --quit`) e inicialização (`--quit-after 120`). As dez cenas do Lab, execução e direção de ataques e inicialização dos atributos do jogador somaram 765 verificações, zero falhas e saída 0. Com `--fixed-fps 60`, usar `--quit-after 300` nas cenas de teste e 900 para direção de ataques, que excedeu o limite inicial. A comparação com Shogar incluiu textura, frame, progresso e passagem em cinco instantes nas oito direções. Capturas da cena principal conferidas em 640 × 360. Validação manual concluída pelo desenvolvedor.
 
 **Limite da etapa 8.** O mínimo jogável inclui o projétil linear do Wind Burst, acerto isolado por execução e um upgrade de velocidade. Trajetórias guiadas, ricochetes, perfuração avançada, pooling, migração geral do elenco, balanceamento e editor de projéteis ficam para o desenvolvimento futuro.
 
@@ -291,7 +291,7 @@ Marcar uma etapa somente após cumprir seus critérios de conclusão e registrar
 - [x] 6. Efeitos, partículas e continuidade após a ação (6.1) — implementação e regressões concluídas, validação prática com WindBlast V5 de Shogar
 - [x] 7. Colisões e janelas de ativação
 - [ ] 8. Integração com gameplay
-  - [ ] 8.1 Reprodução compartilhada — validação interativa pendente
+  - [x] 8.1 Reprodução compartilhada
   - [ ] 8.2 Execuções independentes
   - [ ] 8.3 Continuidade visual
   - [ ] 8.4 Movimento e projétil linear
