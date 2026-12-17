@@ -13,6 +13,10 @@ extends Resource
 @export var windows: Array[Vector2] = []
 
 
+func local_pose() -> Transform2D:
+	return Transform2D(deg_to_rad(rotation_degrees), offset)
+
+
 func polygon() -> PackedVector2Array:
 	var points := PackedVector2Array()
 	if shape is RectangleShape2D:

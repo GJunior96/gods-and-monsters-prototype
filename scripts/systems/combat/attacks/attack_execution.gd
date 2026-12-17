@@ -7,6 +7,8 @@ var direction: Vector2
 var clock: CharacterAnimationPlayer
 var effects := CharacterEffectPlayer.new()
 var _body: CharacterBodyAnimation
+var _hits: AttackHits
+var _pose_done := false
 var projectiles: Dictionary[int, LinearProjectile] = {}
 var _travel: AnimationEffect
 var _next_launch := {}
@@ -34,11 +36,13 @@ static func launch(actor: Node2D, data: AttackData, aim: Vector2,
 	instance.direction = aim.normalized()
 	instance.clock = timeline
 	instance._body = body
+	instance._hits = AttackHits.new(actor, data, timeline, travel)
 	# Atualizar antes da apresentação do ator, inclusive quando outra pose tem prioridade.
 	instance.process_physics_priority = actor.process_physics_priority - 1
 	actor.add_child(instance)
 	body.request_pose(timeline, data.pose_priority)
 	instance._sync_action()
+	instance._hits.sample_body(body, timeline, 0.0)
 	return instance
 
 
@@ -46,15 +50,20 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(_body):
 		queue_free()
 		return
-	clock.advance(delta)
-	_sync_action()
-	if clock.elapsed >= clock.cycle_duration():
+	var previous := clock.elapsed
+	clock.advance(delta, null, _hits.end_time)
+	if not _pose_done:
+		_sync_action()
+	_hits.sample_body(_body, clock, previous)
+	if not _pose_done and clock.elapsed >= clock.cycle_duration():
+		_pose_done = true
+		_body.release_pose(clock)
 		effects.end_action(_body.effects, clock.overflow_seconds)
 		for shot in projectiles.values():
 			if is_instance_valid(shot) and not shot.is_queued_for_deletion():
 				shot.set_physics_process(true)
 		projectiles.clear()
-		_release()
+	if _pose_done and clock.elapsed >= _hits.end_time:
 		queue_free()
 
 
@@ -75,9 +84,13 @@ func _sync_action() -> void:
 func _launch_projectile() -> void:
 	var passage: int = _next_launch.passage
 	if not _travel.allow_overlap:
+		for previous in projectiles.values():
+			if is_instance_valid(previous) and not previous.is_queued_for_deletion():
+				previous.sample(_next_launch.begin - previous.launch_time)
 		_clear_projectiles()
 	var pose := _body.global_transform * CharacterEffectPlayer.local_pose(_travel, clock.effect_anchor(_travel))
 	var shot := LinearProjectile.new()
+	shot.hits = _hits
 	shot.setup(get_parent(), pose, _travel.travel_velocity(pose), _next_launch.begin, attack)
 	projectiles[passage] = shot
 	_next_launch = clock.effect_window(_travel, false, passage + 1)
@@ -98,7 +111,7 @@ func _clear_projectiles() -> void:
 
 
 func _release() -> void:
-	if is_instance_valid(_body):
+	if not _pose_done and is_instance_valid(_body):
 		_body.release_pose(clock)
 	_body = null
 

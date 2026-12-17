@@ -277,6 +277,12 @@ Durante a ação o projétil usa o tempo da timeline. Depois continua em física
 
 **Verificações da 8.4.** Godot 4.5.1 com `--headless --path .`, editor (`--editor --quit`), inicialização (`--quit-after 120`) e 18 cenas relacionadas a 60 FPS fixos, com limite de 300 frames para efeitos independentes e 900 para as demais. Foram 786 verificações, incluindo 39 do projétil, zero falhas e saída 0. Capturas em 640 × 360 conferidas antes e depois do retorno a idle, no limite de alcance e após a dissipação. Para validação interativa, executar `res://tests/combat/test_linear_projectile.tscn -- manual` com os assets de Shogar. A demonstração usa cópias em memória, 140 px/s, alcance de 210 px, vida máxima de 3 s e visual de 2 s. Esses valores servem apenas ao teste. Validação manual concluída pelo desenvolvedor.
 
+**Colisões físicas da 8.5.** Corpo e hurtbox seguem a pose apresentada, com herança por personagem, animação e direção. A ausência de configuração mantém as formas originais da cena. Um grupo vazio desativa a categoria. As máscaras do personagem são preservadas.
+
+Cada execução vinculada resolve suas hitboxes pelo próprio relógio e compartilha o histórico de alvos entre formas, repetições e projéteis da execução. O combate aplica a política de acerto com a máscara definida em `AttackData.hit_mask`. As janelas usam frames de origem ou segundos desde o lançamento do efeito. Janelas corporais atravessadas entre passos usam uma pose intermediária. O projétil linear consulta o trecho percorrido dentro da janela ativa, limitado pelo alcance e pela vida física. O retorno ao idle e o fim do visual podem ocorrer antes do último acerto.
+
+**Verificações da 8.5.** Godot 4.5.1 em modo headless, editor, inicialização e 20 cenas relacionadas a 60 FPS fixos. Foram 948 verificações, incluindo 19 de colisões vinculadas, zero falhas e saída 0. Para validação manual com Shogar, executar `res://tests/combat/test_linked_collisions.tscn -- manual`. A cena configura o WindBlast V5 em memória. Apenas os dois alvos centrais devem cair, o segundo após o retorno ao idle.
+
 **Limite da etapa 8.** O mínimo jogável inclui o projétil linear do Wind Burst, acerto isolado por execução e um upgrade de velocidade. Trajetórias guiadas, ricochetes, perfuração avançada, pooling, migração geral do elenco, balanceamento e editor de projéteis ficam para o desenvolvimento futuro.
 
 ## Persistência e validação incremental
@@ -317,7 +323,7 @@ Marcar uma etapa somente após cumprir seus critérios de conclusão e registrar
   - [x] 8.2 Execuções independentes
   - [x] 8.3 Continuidade visual
   - [x] 8.4 Movimento e projétil linear
-  - [ ] 8.5 Colisões físicas
+  - [x] 8.5 Colisões físicas — validação manual concluída
   - [ ] 8.6 Modificadores e upgrades
   - [ ] 8.7 Wind Burst completo
   - [ ] 8.8 Acabamento do Lab

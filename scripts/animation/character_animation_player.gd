@@ -184,12 +184,12 @@ func _reset_emission() -> void:
 	_initial_pending = true
 
 
-func advance(delta: float, preview_action: AnimationConfig = null) -> void:
+func advance(delta: float, preview_action: AnimationConfig = null, minimum_duration := 0.0) -> void:
 	overflow_seconds = 0.0
 	var rate := playback_rate()
 	if rate <= 0.0 or _count == 0 or delta <= 0.0:
 		return
-	var duration := preview_duration(preview_action)
+	var duration := maxf(minimum_duration, preview_duration(preview_action))
 	var target := elapsed + delta * rate
 	var wraps := 0
 	if loop and target + 1e-10 >= duration:
@@ -315,8 +315,20 @@ func _present() -> void:
 	instant_speed = 1.0
 	if _count == 0:
 		return
-	var body_time := minf(elapsed, cycle_duration())
+	_source_position = _sample_position(elapsed, true)
+
+
+# Amostragem pura para janelas atravessadas sem seek ou reemissão de eventos.
+func anchor_at_time(id: StringName, seconds: float) -> AnimationConfig.AnchorPose:
+	if not _anchor_keys.has(id):
+		return null
+	return AnimationConfig.sample_anchor(_anchor_keys[id], _sample_position(seconds, false))
+
+
+func _sample_position(seconds: float, present: bool) -> float:
+	var body_time := clampf(seconds, 0.0, cycle_duration())
 	var position := body_time * fps
+	var limit := float(_count)
 	if configured:
 		for span in _spans:
 			if body_time + 1e-10 < span.start_time:
@@ -326,24 +338,26 @@ func _present() -> void:
 			if local + 1e-10 >= span.duration and not (body_time >= cycle_duration() and segment.end_frame == _count):
 				position = segment.end_frame + (local - span.duration) * fps
 				continue
-			active_segment = segment
-			pass_count = span.passes
 			var length := segment.get_frame_count()
 			var distance := span.distance(local, fps)
-			current_pass = mini(pass_count, floori((distance + 1e-8) / length) + 1)
-			position = segment.start_frame - 1 + distance - (current_pass - 1) * length
-			instant_speed = segment.get_speed(1.0 if body_time >= cycle_duration() else span.progress(local))
+			var passage := mini(span.passes, floori((distance + 1e-8) / length) + 1)
+			position = segment.start_frame - 1 + distance - (passage - 1) * length
+			if passage < span.passes:
+				limit = segment.end_frame
+			if present:
+				active_segment = segment
+				pass_count = span.passes
+				current_pass = passage
+				instant_speed = segment.get_speed(1.0 if body_time >= cycle_duration() else span.progress(local))
 			break
 	position = clampf(position, 0.0, _count)
 	var index := mini(_count - 1, floori(position + 1e-8))
-	_source_position = clampf(position + 1.0, index + 1.0, float(_count))
-	# Antes de repetir, não interpolar para fora do trecho em execução.
-	if active_segment and current_pass < pass_count:
-		_source_position = minf(_source_position, active_segment.end_frame)
-	_frame_index = index
-	frame_progress = clampf(position - index, 0.0, 1.0)
-	if _sprite:
-		_sprite.set_frame_and_progress(index, frame_progress)
+	if present:
+		_frame_index = index
+		frame_progress = clampf(position - index, 0.0, 1.0)
+		if _sprite:
+			_sprite.set_frame_and_progress(index, frame_progress)
+	return clampf(position + 1.0, index + 1.0, limit)
 
 
 func source_frame() -> int:

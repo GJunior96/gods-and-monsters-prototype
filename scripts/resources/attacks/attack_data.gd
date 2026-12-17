@@ -32,6 +32,8 @@ extends Resource
 @export var animation_action: StringName
 ## Maior valor escolhe a pose. Empates preservam a execução mais antiga.
 @export var pose_priority := 0
+## Mesma máscara de áreas do Slash legado.
+@export_flags_2d_physics var hit_mask := 16
 
 
 @export_group("Projectile")

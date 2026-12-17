@@ -1,6 +1,7 @@
 class_name LinearProjectile
 extends Node2D
 
+var hits: AttackHits
 var launch: Transform2D
 var velocity: Vector2
 var launch_time: float
@@ -22,8 +23,11 @@ func setup(actor: Node2D, pose: Transform2D, motion: Vector2, start: float, atta
 
 
 func sample(seconds: float) -> void:
+	var previous := age
 	age = clampf(seconds, 0.0, duration)
 	global_position = launch.origin + velocity * age
+	if hits:
+		hits.sample_projectile(launch, velocity, previous, age)
 	if age + 1e-10 >= duration:
 		queue_free()
 

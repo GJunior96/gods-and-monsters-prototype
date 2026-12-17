@@ -40,7 +40,7 @@ func _items(item: CharacterPreview) -> Array[Dictionary]:
 				var base: Transform2D = mapping * sample.base
 				if is_zero_approx(base.determinant()):
 					continue
-				var local := base * Transform2D(deg_to_rad(box.rotation_degrees), box.offset)
+				var local := base * box.local_pose()
 				var points := local * box.polygon()
 				if points.size() < 3:
 					continue

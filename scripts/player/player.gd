@@ -6,6 +6,9 @@ extends CharacterBody2D
 @onready var _body_animation := get_node_or_null("BodyAnimation") as CharacterBodyAnimation
 @onready var _hurt_box: Area2D = $HurtBox
 
+var _physical_shapes: CharacterCollisionShapes
+var _hurt_shapes: CharacterCollisionShapes
+
 # base stats -------------------------
 @export var base_speed := 200.0
 @export var base_max_life := 100
@@ -55,6 +58,9 @@ func _exit_tree() -> void:
 
 func _ready():
 	if _body_animation and not _body_animation.current_action.is_empty():
+		_physical_shapes = CharacterCollisionShapes.new(self)
+		_hurt_shapes = CharacterCollisionShapes.new(_hurt_box)
+		_sync_character_shapes()
 		$Sprite2D.hide()
 		on_attack.connect(_show_attack_pose)
 
@@ -98,7 +104,14 @@ func _physics_process(delta: float) -> void:
 	if _body_animation:
 		_body_animation.update_movement(velocity, delta)
 	handle_attack()
+	_sync_character_shapes()
 	_check_contact_damage()
+
+
+func _sync_character_shapes() -> void:
+	if _physical_shapes:
+		_physical_shapes.sync(_body_animation, AnimationCollisionSet.Kind.BODY)
+		_hurt_shapes.sync(_body_animation, AnimationCollisionSet.Kind.HURT)
 
 
 func _check_contact_damage() -> void:
