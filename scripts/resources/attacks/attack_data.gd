@@ -41,3 +41,11 @@ extends Resource
 @export var projectile_effect_id: StringName
 @export_range(0.0, 10000.0, 0.1, "or_greater", "suffix:px") var projectile_range := 0.0
 @export_range(0.0, 60.0, 0.001, "or_greater", "suffix:s") var projectile_lifetime := 0.0
+
+# Apenas na composição efetiva. A velocidade-base continua na trilha Traveling.
+var projectile_speed_bonus := 0.0
+var projectile_speed_factor := 1.0
+
+
+func effective_projectile_speed(track: AnimationEffect) -> float:
+	return (track.travel_speed + projectile_speed_bonus) * projectile_speed_factor

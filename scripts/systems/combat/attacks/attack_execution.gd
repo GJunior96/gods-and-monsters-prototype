@@ -11,6 +11,7 @@ var _hits: AttackHits
 var _pose_done := false
 var projectiles: Dictionary[int, LinearProjectile] = {}
 var _travel: AnimationEffect
+var _travel_factor := 1.0
 var _next_launch := {}
 
 
@@ -23,12 +24,17 @@ static func launch(actor: Node2D, data: AttackData, aim: Vector2,
 	if not timeline:
 		return null
 	var first := {}
+	var speed := 0.0
 	if travel:
 		first = timeline.effect_window(travel, false, 1)
 		if first.is_empty() or (travel.anchor_name and not timeline.effect_anchor(travel)):
 			return null
+		speed = data.effective_projectile_speed(travel)
+		if not is_finite(speed) or speed <= 0.0 or travel.travel_speed <= 0.0:
+			return null
 	var instance := AttackExecution.new()
 	if travel:
+		instance._travel_factor = speed / travel.travel_speed
 		instance._travel = travel
 		instance._next_launch = first
 		instance.effects.instance_started.connect(instance._bind_projectile)
@@ -91,7 +97,7 @@ func _launch_projectile() -> void:
 	var pose := _body.global_transform * CharacterEffectPlayer.local_pose(_travel, clock.effect_anchor(_travel))
 	var shot := LinearProjectile.new()
 	shot.hits = _hits
-	shot.setup(get_parent(), pose, _travel.travel_velocity(pose), _next_launch.begin, attack)
+	shot.setup(get_parent(), pose, _travel.travel_velocity(pose) * _travel_factor, _next_launch.begin, attack)
 	projectiles[passage] = shot
 	_next_launch = clock.effect_window(_travel, false, passage + 1)
 	if _next_launch.passage <= passage:

@@ -283,6 +283,10 @@ Cada execução vinculada resolve suas hitboxes pelo próprio relógio e compart
 
 **Verificações da 8.5.** Godot 4.5.1 em modo headless, editor, inicialização e 20 cenas relacionadas a 60 FPS fixos. Foram 948 verificações, incluindo 19 de colisões vinculadas, zero falhas e saída 0. Para validação manual com Shogar, executar `res://tests/combat/test_linked_collisions.tscn -- manual`. A cena configura o WindBlast V5 em memória. Apenas os dois alvos centrais devem cair, o segundo após o retorno ao idle.
 
+**Modificadores e upgrades da 8.6.** `ProjectileSpeedModifier` aplica bônus em px/s e multiplicadores aos projéteis vinculados. A composição efetiva de `AttackData` guarda apenas os ajustes. A velocidade-base vem de `AnimationEffect.travel_speed`. O ataque fixa o fator ao iniciar, inclusive para lançamentos posteriores da mesma execução. Modificadores locais afetam os ataques originais da arma. Os globais também afetam os adicionais elegíveis. O movimento respeita alcance e vida máxima sem acelerar a timeline, a animação interna ou as janelas de dano.
+
+**Verificações da 8.6.** Godot 4.5.1 em modo headless, editor, inicialização e 11 cenas a 60 FPS fixos. Foram 262 verificações, incluindo 22 da nova cena, zero falhas e saída 0. Para comparar as rajadas, executar `res://tests/upgrades/test_projectile_speed.tscn -- manual` com Shogar. O upgrade de teste é aplicado após o início da primeira execução e antes do lançamento. As rajadas percorrem 210 px a 140 e 280 px/s, respectivamente, mantendo o visual por 2 s. O Resource de teste fica fora do catálogo de progressão do jogo.
+
 **Limite da etapa 8.** O mínimo jogável inclui o projétil linear do Wind Burst, acerto isolado por execução e um upgrade de velocidade. Trajetórias guiadas, ricochetes, perfuração avançada, pooling, migração geral do elenco, balanceamento e editor de projéteis ficam para o desenvolvimento futuro.
 
 ## Persistência e validação incremental
@@ -324,6 +328,6 @@ Marcar uma etapa somente após cumprir seus critérios de conclusão e registrar
   - [x] 8.3 Continuidade visual
   - [x] 8.4 Movimento e projétil linear
   - [x] 8.5 Colisões físicas — validação manual concluída
-  - [ ] 8.6 Modificadores e upgrades
+  - [x] 8.6 Modificadores e upgrades — validação manual concluída
   - [ ] 8.7 Wind Burst completo
   - [ ] 8.8 Acabamento do Lab

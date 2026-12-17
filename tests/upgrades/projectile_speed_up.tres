@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UpgradeAddModifier" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/combat/modifiers/projectile_speed_modifier.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/upgrades/types/upgrade_add_modifier.gd" id="2"]
+
+[sub_resource type="Resource" id="Speed"]
+script = ExtResource("1")
+type = 1
+value = 2.0
+
+[resource]
+script = ExtResource("2")
+modifier = SubResource("Speed")
+id = "projectile_speed_test"
+name = "Projectile Speed"
+description = "Double projectile speed."
+max_stacks = 2
