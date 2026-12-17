@@ -1,4 +1,6 @@
-[gd_scene load_steps=15 format=3 uid="uid://ctkjvar57gfbk"]
+[gd_scene load_steps=16 format=3 uid="uid://ctkjvar57gfbk"]
+
+[ext_resource type="Script" path="res://tools/character_lab/direction_grid.gd" id="15_grid"]
 
 [ext_resource type="PackedScene" uid="uid://ua6esb6vwds6" path="res://tools/character_lab/character_preview.tscn" id="1_dtc7m"]
 [ext_resource type="Script" uid="uid://dpb12r8f3bs5m" path="res://tools/character_lab/character_lab.gd" id="1_lvml8"]
@@ -166,8 +168,10 @@ fit_to_longest_item = false
 unique_name_in_owner = true
 text = "Direção"
 
-[node name="DirectionSelector" type="OptionButton" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="DirectionSelector" type="GridContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
+size_flags_horizontal = 4
+script = ExtResource("15_grid")
 
 [node name="AnchorEditor" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
 unique_name_in_owner = true

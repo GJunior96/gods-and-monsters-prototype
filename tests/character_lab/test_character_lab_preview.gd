@@ -107,7 +107,10 @@ func test_slots(lab: Lab) -> void:
 	var b := lab.character_preview
 	check(a.visible and b.visible and a != b and a.player != b.player, "two independent previews")
 	check(a.config == b.config and a.position.x < b.position.x, "same working copy, separate positions")
-	b.set_animation("walk", "e")
+	var walk := b.actions.find("walk")
+	lab.animation_selector.select(walk)
+	lab.animation_selector.item_selected.emit(walk)
+	lab.direction_selector.get_node("E").button_pressed = true
 	lab.speed_slider.value = 1.5
 	lab.loop_checkbox.button_pressed = not a.player.loop
 	await frames(5)
@@ -122,7 +125,13 @@ func test_slots(lab: Lab) -> void:
 	click.position = lab.display.world.canvas_transform * a.sprite.global_position
 	lab._pick_slot(click)
 	check(lab.character_preview == a and lab.speed_slider.value == 1, "select by sprite")
+	check(lab.direction_selector.get_node("S").button_pressed, "first slot direction")
 	lab._select_slot(1)
+	check(lab.direction_selector.get_node("E").button_pressed, "second slot direction")
+	lab._set_mode(lab.Mode.GAME)
+	lab.direction_selector.get_node("NW").button_pressed = true
+	check(b.current_direction == "nw" and a.current_direction == "s", "game preview direction")
+	lab._set_mode(lab.Mode.COMPARE)
 	lab.fps_input.value = 12
 	check(b.player.fps == 12 and not b.dirty, "temporary comparison FPS")
 	lab._set_mode(lab.Mode.EDIT)

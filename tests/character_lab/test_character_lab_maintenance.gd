@@ -86,10 +86,28 @@ func test_controls(lab: TestLab) -> void:
 	lab.zoom_slider.value = 1.25
 	lab.animation_selector.select(1)
 	lab.animation_selector.item_selected.emit(1)
-	for i in lab.DIRECTIONS.size():
-		lab.direction_selector.select(i)
-		lab.direction_selector.item_selected.emit(i)
-		check(sprite.animation == StringName("walk_" + lab.DIRECTIONS[i]) and sprite.is_playing(), "direction")
+	var grid := lab.direction_selector
+	check(grid.columns == 3 and grid.get_child_count() == 9, "direction grid")
+	var layout := ["NW", "N", "NE", "W", "", "E", "SW", "S", "SE"]
+	for i in layout.size():
+		var arrow := grid.get_child(i) as Button
+		if i == 4:
+			check(arrow == null, "empty center")
+			continue
+		check(arrow.name == layout[i] and arrow.tooltip_text.contains(layout[i]), "direction and tooltip")
+		arrow.button_pressed = true
+		check(sprite.animation == StringName("walk_" + layout[i].to_lower()) and sprite.is_playing(), "direction")
+		check(arrow.button_group.get_pressed_button() == arrow, "exclusive direction")
+	lab.character_preview.available_directions["walk"] = ["n", "se"]
+	lab._update_direction_selector()
+	check(grid.get_node("S").disabled and not grid.get_node("N").disabled, "unavailable direction")
+	check(grid.get_node("SE").button_pressed, "sync current direction")
+	grid.sync([], "")
+	for child in grid.get_children():
+		if child is Button:
+			check(child.disabled and not child.button_pressed, "no available directions")
+	lab.character_preview.available_directions["walk"] = CharacterFrames.DIRECTIONS
+	lab._update_direction_selector()
 	check(sprite.speed_scale == 1.5 and lab.camera.zoom == Vector2.ONE * 1.25, "speed and zoom")
 	check(sprite.scale == scale_before and sprite.sprite_frames.get_animation_speed(sprite.animation) == 12.0, "scale and FPS")
 

@@ -293,6 +293,12 @@ A referência usa a cena WindBlast V5, oito orientações do anchor `launch`, la
 
 **Verificações da 8.7.** Godot 4.5.1, editor, inicialização, dez regressões headless e cenário integrado com renderização em 640 × 360. Foram 701 verificações, incluindo 139 no cenário integrado, zero falhas e saída 0. Conferidas capturas da origem, sobreposição e trajetórias verticais. Para repetir, executar `res://tests/combat/test_wind_burst.tscn -- manual` sem tocar nos controles durante os primeiros 27 s. Em cada direção, o Slash elimina um alvo próximo por disparo. O alvo distante recebe o primeiro impacto após o retorno a idle e cai com o segundo. Ao final, a câmera volta ao centro e o controle continua disponível. Para automação a 60 FPS fixos, usar limite de 2100 frames sem o argumento manual.
 
+**Acabamento e usabilidade da 8.8.** Manter as entregas na branch de integração e validar cada uma antes da próxima. Implementar o histórico antes da edição direta para que cada arraste possa ser cancelado ou desfeito como uma única operação.
+
+**8.8.1 — Seletor de direções.** Em Edit, Compare e Game Preview, o painel esquerdo usa a mesma grade 3 × 3 com centro vazio. As setas indicam as oito direções, com Norte acima, seleção azul e direções indisponíveis desabilitadas. O tooltip identifica nome e sigla. A seleção acompanha o preview ativo. Em janelas baixas com a timeline aberta, rolar o painel esquerdo para acessar a grade.
+
+**Verificações da 8.8.1.** Godot 4.5.1, editor e inicialização headless. Manutenção, preview e fundação somaram 117 verificações, zero falhas e saída 0. Cliques simulados e capturas em 1200 × 720 e 640 × 360 confirmaram a seleção nos três modos.
+
 **Limite da etapa 8.** O mínimo jogável inclui o projétil linear do Wind Burst, acerto isolado por execução e um upgrade de velocidade. Trajetórias guiadas, ricochetes, perfuração avançada, pooling, migração geral do elenco, balanceamento e editor de projéteis ficam para o desenvolvimento futuro.
 
 ## Persistência e validação incremental
@@ -337,3 +343,9 @@ Marcar uma etapa somente após cumprir seus critérios de conclusão e registrar
   - [x] 8.6 Modificadores e upgrades — validação manual concluída
   - [ ] 8.7 Wind Burst completo — implementação e regressões concluídas, validação manual pendente
   - [ ] 8.8 Acabamento do Lab
+    - [x] 8.8.1 Grid de direções — validação manual concluída
+    - [ ] 8.8.2 Preservação do estado de reprodução e da direção nas trocas de seleção
+    - [ ] 8.8.3 Navegação em tempo efetivo, playhead, zoom temporal, rolagem, enquadramento e snap opcional
+    - [ ] 8.8.4 Undo/Redo por configuração de trabalho e atalhos locais respeitando o foco
+    - [ ] 8.8.5 Edição direta de keyframes, eventos, efeitos, janelas e segmentos na timeline
+    - [ ] 8.8.6 Proteção contra perda de alterações, feedback e acabamento visual dos três modos

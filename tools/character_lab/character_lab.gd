@@ -5,7 +5,7 @@ extends Node2D
 
 @onready var character_selector: OptionButton = %CharacterSelector
 @onready var animation_selector: OptionButton = %AnimationSelector
-@onready var direction_selector: OptionButton = %DirectionSelector
+@onready var direction_selector: DirectionGrid = %DirectionSelector
 
 @onready var play_pause_button: Button = %PlayPauseButton
 
@@ -40,7 +40,7 @@ enum Mode { EDIT, COMPARE, GAME }
 @onready var previews: Array[CharacterPreview] = [character_preview]
 var mode := Mode.EDIT
 
-const DIRECTIONS := CharacterFrames.DIRECTIONS
+const DirectionGrid := preload("res://tools/character_lab/direction_grid.gd")
 
 var character_paths: Array[String] = []
 
@@ -98,7 +98,7 @@ func _connect_signals() -> void:
 	display.gui_input.connect(_pick_slot)
 	character_selector.item_selected.connect(_on_character_selected)
 	animation_selector.item_selected.connect(_on_animation_selected)
-	direction_selector.item_selected.connect(_on_direction_selected)
+	direction_selector.direction_selected.connect(_on_direction_selected)
 
 	play_pause_button.pressed.connect(_on_play_pause_pressed)
 	character_preview.player.finished.connect(_update_play_pause_button)
@@ -187,7 +187,7 @@ func _update_animation_selector() -> void:
 		animation_selector.add_item(action)
 
 	if character_preview.actions.is_empty():
-		direction_selector.clear()
+		direction_selector.sync([], "")
 		return
 
 	var index: int = character_preview.actions.find(
@@ -202,32 +202,8 @@ func _update_animation_selector() -> void:
 
 
 func _update_direction_selector() -> void:
-	direction_selector.clear()
-
-	var action: String = _get_selected_animation()
-
-	if action.is_empty():
-		return
-
-	var available: Array = character_preview.available_directions.get(
-		action, []
-	)
-
-	for direction in DIRECTIONS:
-		if available.has(direction):
-			direction_selector.add_item(direction.to_upper())
-
-	if direction_selector.item_count == 0:
-		return
-
-	var selected_index: int = 0
-
-	for i in range(direction_selector.item_count):
-		if direction_selector.get_item_text(i).to_lower() == character_preview.current_direction:
-			selected_index = i
-			break
-
-	direction_selector.select(selected_index)
+	var available: Array = character_preview.available_directions.get(_get_selected_animation(), [])
+	direction_selector.sync(available, character_preview.current_direction)
 
 
 func _get_selected_animation() -> String:
@@ -237,15 +213,6 @@ func _get_selected_animation() -> String:
 		return ""
 
 	return animation_selector.get_item_text(index)
-
-
-func _get_selected_direction() -> String:
-	var index: int = direction_selector.selected
-
-	if index < 0:
-		return "s"
-
-	return direction_selector.get_item_text(index).to_lower()
 
 
 func _on_character_selected(index: int) -> void:
@@ -262,11 +229,11 @@ func _on_animation_selected(_index: int) -> void:
 	_update_frame_controls()
 
 
-func _on_direction_selected(_index: int) -> void:
+func _on_direction_selected(direction: String) -> void:
 	var action: String = _get_selected_animation()
-	var direction: String = _get_selected_direction()
 
 	character_preview.set_animation(action, direction)
+	_update_direction_selector()
 	_apply_playback_settings()
 	_update_play_pause_button()
 	_update_frame_controls()
