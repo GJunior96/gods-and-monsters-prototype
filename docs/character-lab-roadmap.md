@@ -323,6 +323,12 @@ O centro das barras move o intervalo. As bordas ajustam segmentos e janelas de h
 
 **Verificações da 8.8.5.** Godot 4.5.1 headless, editor e inicialização com saída 0. As 12 cenas do Lab somaram 614 verificações, incluindo 23 de edição direta. Colisões vinculadas somaram outras 19, sem falhas. Validar manualmente as alças com zoom, as passagens de `storm_eye`, os efeitos e as janelas do Wind Burst, Esc e Undo/Redo.
 
+**8.8.6 — Proteção e acabamento.** O título indica alterações pendentes em qualquer slot e o seletor identifica as cópias afetadas. Salvar e Descartar permanecem acessíveis no rodapé lateral. Descartar pede confirmação para o personagem ativo e afeta seus slots compartilhados. Fechar a janela do Lab independente pede confirmação para todos os personagens pendentes. Cancelar preserva a edição e o histórico. A proteção depende do pedido normal de fechamento da janela e não cobre encerramento forçado pelo editor ou pelo sistema.
+
+Os três modos compartilham o destaque do modo ativo, os avisos e as dicas de uso. A timeline destaca a linha selecionada e seu nome. O painel informa o resultado da gravação, problemas de configuração e efeitos ativos sem cena na ação atual.
+
+**Verificações da 8.8.6.** Godot 4.5.1 headless, editor, inicialização do jogo e abertura do Lab. As 13 cenas do Lab somaram 629 verificações, incluindo 15 novas, zero falhas e saída 0. Capturas em 1200 × 720 e 640 × 360 verificaram a organização visual. Validar manualmente o fechamento normal, o descarte entre slots, o redimensionamento e o destaque das trilhas.
+
 **Limite da etapa 8.** O mínimo jogável inclui o projétil linear do Wind Burst, acerto isolado por execução e um upgrade de velocidade. Trajetórias guiadas, ricochetes, perfuração avançada, pooling, migração geral do elenco, balanceamento e editor de projéteis ficam para o desenvolvimento futuro.
 
 ## Persistência e validação incremental
@@ -372,4 +378,4 @@ Marcar uma etapa somente após cumprir seus critérios de conclusão e registrar
     - [x] 8.8.3 Navegação em tempo efetivo, playhead, zoom temporal, rolagem, enquadramento e snap opcional — validação manual concluída
     - [x] 8.8.4 Undo/Redo por configuração de trabalho e atalhos locais respeitando o foco — validação manual concluída
     - [x] 8.8.5 Edição direta de keyframes, eventos, efeitos, janelas e segmentos na timeline — validação manual concluída
-    - [ ] 8.8.6 Proteção contra perda de alterações, feedback e acabamento visual dos três modos
+    - [ ] 8.8.6 Proteção contra perda de alterações, feedback e acabamento visual dos três modos — implementação e regressões concluídas, validação manual pendente

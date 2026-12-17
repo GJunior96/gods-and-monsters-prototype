@@ -253,6 +253,7 @@ func test_editor() -> void:
 	check(not preview.dirty and FileAccess.file_exists(path), "save copy")
 	lab.get_node("%NewEvent").pressed.emit()
 	lab.discard_button.pressed.emit()
+	lab.get_node("%ConfirmLoss").get_ok_button().pressed.emit()
 	var action := preview.config.get_animation("storm_eye")
 	check(action.events.size() == initial + 1 and action.events.back().parameters.value == 42, "discard and reload")
 	check(action.segments.size() == 3, "segments preserved")

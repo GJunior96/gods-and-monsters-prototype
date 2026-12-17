@@ -610,6 +610,20 @@ func _draw() -> void:
 	if _gutter > 0:
 		var left := float(%TimeScroll.scroll_horizontal)
 		draw_rect(Rect2(left, 0, _gutter, size.y), Color("151f31"))
+		var row_y := -1.0
+		if selected:
+			row_y = TRACK_TOP - KEY_ROW
+		elif selected_event >= 0 and _event_row:
+			row_y = TRACK_TOP
+		elif selected_effect >= 0 and %EffectTracks.button_pressed:
+			row_y = _effect_top() + selected_effect * KEY_ROW
+		elif %AnchorTracks.button_pressed and _tracks.has(_highlight):
+			row_y = _anchor_top() + _tracks.find(_highlight) * KEY_ROW
+		elif %CollisionTracks.button_pressed and _areas.has(%CollisionEditor.selected):
+			row_y = _collision_top() + _areas.find(%CollisionEditor.selected) * KEY_ROW
+		if row_y >= 0:
+			draw_rect(Rect2(left, row_y, _gutter, KEY_ROW), Color("263e60"))
+			draw_rect(Rect2(left, row_y, 3, KEY_ROW), Color("75d8ff"))
 		draw_string(font, Vector2(left + 6, 46), "Segmentos", HORIZONTAL_ALIGNMENT_LEFT, 98, 12, muted)
 		if _event_row:
 			draw_string(font, Vector2(left + 6, TRACK_TOP + 16), "Eventos", HORIZONTAL_ALIGNMENT_LEFT, 98, 12, Color("ff9988"))
@@ -717,7 +731,7 @@ func _events_at(x: float) -> Array[int]:
 
 
 func _draw_events() -> void:
-	draw_rect(Rect2(0, TRACK_TOP, size.x, KEY_ROW), Color("202637"))
+	draw_rect(Rect2(0, TRACK_TOP, size.x, KEY_ROW), Color("233757") if selected_event >= 0 else Color("202637"))
 	var markers := {}
 	for i in _events.size():
 		var event := _events[i]
@@ -750,6 +764,8 @@ func _draw_events() -> void:
 
 func _draw_effects() -> void:
 	for i in _effects.size():
+		if i == selected_effect:
+			draw_rect(Rect2(0, _effect_top() + i * KEY_ROW, size.x, KEY_ROW), Color("233757"))
 		var fx := _effects[i]
 		if not fx:
 			continue

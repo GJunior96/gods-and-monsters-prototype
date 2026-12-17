@@ -121,6 +121,7 @@ func test_shogar() -> void:
 	lab.loop_checkbox.button_pressed = not initial_loop
 	check(preview.dirty and lab.character_selector.disabled, "unsaved edits protected")
 	lab.discard_button.pressed.emit()
+	lab.get_node("%ConfirmLoss").get_ok_button().pressed.emit()
 	check(not preview.dirty and preview.player.loop == initial_loop and preview.player.fps == initial_fps, "discard")
 	var cached := load(path) as CharacterAnimationConfig
 	lab.fps_input.value = 18
@@ -130,6 +131,7 @@ func test_shogar() -> void:
 	check(not preview.dirty and not lab.character_selector.disabled, "explicit save")
 	lab.fps_input.value = 15
 	lab.discard_button.pressed.emit()
+	lab.get_node("%ConfirmLoss").get_ok_button().pressed.emit()
 	check(preview.player.fps == 18 and preview.player.loop != initial_loop, "reload saved settings")
 	var action := preview.config.get_animation(&"storm_eye")
 	check(action.segments.size() == original.segments.size() and action.segments.size() >= 2

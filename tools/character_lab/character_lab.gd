@@ -46,11 +46,20 @@ const DirectionGrid := preload("res://tools/character_lab/direction_grid.gd")
 var character_paths: Array[String] = []
 
 
+var _confirm_exit := false
+var _owns_window := false
+var _previous_auto_quit := true
+
+
 func _ready() -> void:
 	if get_tree().current_scene == self:
 		var window := get_window()
 		window.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 		window.unresizable = false
+		_owns_window = true
+		_previous_auto_quit = get_tree().auto_accept_quit
+		get_tree().auto_accept_quit = false
+		window.close_requested.connect(_request_close)
 		window.min_size = Vector2i(620, 340)
 		if DisplayServer.get_name() != "headless":
 			window.mode = Window.MODE_MAXIMIZED
@@ -108,7 +117,8 @@ func _connect_signals() -> void:
 	character_preview.player.finished.connect(_update_play_pause_button)
 	fps_input.value_changed.connect(_on_fps_changed)
 	save_button.pressed.connect(_save)
-	discard_button.pressed.connect(_discard)
+	discard_button.pressed.connect(_confirm_loss.bind(false))
+	%ConfirmLoss.confirmed.connect(_accept_loss)
 	%RestartPreview.pressed.connect(func():
 		character_preview.restart()
 		_update_play_pause_button()
@@ -375,9 +385,75 @@ func _update_save_controls() -> void:
 	save_button.disabled = not pending
 	discard_button.disabled = not pending
 	character_selector.disabled = pending
-	status.text = "Salve ou descarte antes de trocar." if pending else ""
+	var names := _pending_names()
+	%Title.text = "Character Lab" if names.is_empty() else "Character Lab *"
+	%Title.tooltip_text = "" if names.is_empty() else "Alterações não salvas em " + ", ".join(names)
+	%Title.modulate = Color.WHITE if names.is_empty() else Color("ffcd79")
+	for i in mini(%Slots.item_count, previews.size()):
+		%Slots.set_item_text(i, _slot_label(i))
+	character_selector.tooltip_text = "Salve ou descarte antes de trocar." if pending else "Selecionar personagem"
+	status.modulate = Color("ffcd79")
+	status.text = "Não salvo" if pending else ""
+	var warning := _configuration_warning()
+	if not warning.is_empty():
+		status.text = warning
 	if character_preview.config_path.is_empty() and not character_paths.is_empty():
 		status.text = "Configuração inválida. Gravação bloqueada."
+
+
+func _configuration_warning() -> String:
+	var player := character_preview.player
+	if not player.timeline_error.is_empty():
+		return player.timeline_error
+	var action := character_preview.config.get_animation(character_preview.current_action)
+	if action:
+		for fx in action.effects:
+			if fx and fx.enabled and not fx.scene:
+				return "Efeito %s sem cena." % fx.effect_id
+	return ""
+
+
+func _pending_names() -> PackedStringArray:
+	var names := PackedStringArray()
+	for item in previews:
+		var title := item.character_path.get_file().capitalize()
+		if item.dirty and not names.has(title):
+			names.append(title)
+	return names
+
+
+func _request_close() -> void:
+	if _pending_names().is_empty():
+		get_tree().quit()
+	else:
+		_confirm_loss(true)
+
+
+func _confirm_loss(exit_lab: bool) -> void:
+	var dialog := %ConfirmLoss as ConfirmationDialog
+	if dialog.visible:
+		return
+	_finish_edit()
+	_confirm_exit = exit_lab
+	var names := ", ".join(_pending_names()) if exit_lab else character_preview.character_path.get_file().capitalize()
+	dialog.title = "Fechar o Character Lab?" if exit_lab else "Descartar alterações?"
+	dialog.dialog_text = "As alterações não salvas de %s serão perdidas em todos os slots." % names
+	dialog.ok_button_text = "Sair sem salvar" if exit_lab else "Descartar"
+	dialog.popup_centered()
+	dialog.get_cancel_button().grab_focus()
+
+
+func _accept_loss() -> void:
+	if _confirm_exit:
+		get_tree().quit()
+	else:
+		_discard()
+
+
+func _exit_tree() -> void:
+	if _owns_window:
+		get_window().close_requested.disconnect(_request_close)
+		get_tree().auto_accept_quit = _previous_auto_quit
 
 
 func _save() -> void:
@@ -393,7 +469,16 @@ func _save() -> void:
 		character_preview.edit_history.mark_saved()
 	_share_changes()
 	_update_save_controls()
-	status.text = "Configuração salva." if result == OK else error_string(result)
+	if result == OK:
+		status.modulate = Color("87edbd")
+		status.text = "Salvo · " + character_preview.character_path.get_file().capitalize()
+		var warning := _configuration_warning()
+		if not warning.is_empty():
+			status.modulate = Color("ffcd79")
+			status.text += "\n" + warning
+	else:
+		status.modulate = Color("ff958c")
+		status.text = "Falha ao salvar. " + error_string(result)
 
 
 func _discard() -> void:
@@ -501,12 +586,17 @@ func _present(index: int) -> void:
 	display.refresh()
 
 
+func _slot_label(index: int) -> String:
+	var item := previews[index]
+	return "%s · %s%s" % [String.chr(65 + index), item.character_path.get_file().capitalize(), " *" if item.dirty else ""]
+
+
 func _refresh_slots() -> void:
 	%Slots.clear()
 	for i in previews.size():
 		var item := previews[i]
 		item.visible = mode != Mode.EDIT or item == character_preview
-		%Slots.add_item("%s · %s" % [String.chr(65 + i), item.character_path.get_file().capitalize()])
+		%Slots.add_item(_slot_label(i))
 	%Slots.select(previews.find(character_preview))
 	%Ground.set_value_no_signal(-character_preview.sprite.position.y)
 	%PositionX.set_value_no_signal(character_preview.position.x)

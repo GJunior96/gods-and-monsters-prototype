@@ -199,6 +199,7 @@ func test_editor() -> void:
 	check(action.get_anchor_keys(renamed, "s").is_empty() and preview.player.get_anchor(renamed) == null,
 		"remove all directions")
 	lab.discard_button.pressed.emit()
+	lab.get_node("%ConfirmLoss").get_ok_button().pressed.emit()
 	check(preview.player.get_anchor(renamed).position.x == 41, "restore from disk")
 	lab._set_mode(lab.Mode.GAME)
 	check(not overlay.visible and not overlay.editable, "game hidden default")

@@ -37,13 +37,28 @@ content_margin_right = 6.0
 content_margin_top = 6.0
 content_margin_bottom = 6.0
 
+[sub_resource type="StyleBoxFlat" id="Selected"]
+bg_color = Color(0.11, 0.28, 0.45, 1)
+border_width_bottom = 2
+border_color = Color(0.4, 0.8, 1, 1)
+content_margin_left = 4.0
+content_margin_right = 4.0
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+
 [sub_resource type="Theme" id="Theme"]
 default_font_size = 13
 PanelContainer/styles/panel = SubResource("Panel")
 VBoxContainer/constants/separation = 7
 HBoxContainer/constants/separation = 6
 Label/colors/font_color = Color(0.84, 0.89, 0.97, 1)
-Button/colors/font_pressed_color = Color(0.44, 0.81, 1, 1)
+Button/colors/font_pressed_color = Color(0.86, 0.96, 1, 1)
+LabMode/base_type = &"Button"
+LabMode/styles/pressed = SubResource("Selected")
+LabMode/styles/hover_pressed = SubResource("Selected")
+Button/colors/font_disabled_color = Color(0.47, 0.54, 0.66, 1)
+SplitContainer/constants/separation = 8
+TooltipLabel/font_sizes/font_size = 13
 
 [node name="CharacterLab" type="Node2D"]
 script = ExtResource("1_lvml8")
@@ -74,18 +89,24 @@ size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 16
 
 [node name="Edit" type="Button" parent="UI/PanelContainer/Layout/Modes"]
+tooltip_text = "Editar a cópia de trabalho"
 unique_name_in_owner = true
 text = "Edit"
+theme_type_variation = &"LabMode"
 toggle_mode = true
 
 [node name="Compare" type="Button" parent="UI/PanelContainer/Layout/Modes"]
+tooltip_text = "Comparar personagens na mesma escala"
 unique_name_in_owner = true
 text = "Compare"
+theme_type_variation = &"LabMode"
 toggle_mode = true
 
 [node name="GamePreview" type="Button" parent="UI/PanelContainer/Layout/Modes"]
+tooltip_text = "Ver a resolução e a câmera do jogo"
 unique_name_in_owner = true
 text = "Game Preview"
+theme_type_variation = &"LabMode"
 toggle_mode = true
 
 [node name="Spacer" type="Control" parent="UI/PanelContainer/Layout/Modes"]
@@ -107,6 +128,7 @@ tooltip_text = "Refazer (Ctrl + Shift + Z ou Ctrl + Y)"
 disabled = true
 
 [node name="TimelineToggle" type="Button" parent="UI/PanelContainer/Layout/Modes"]
+tooltip_text = "Mostrar ou ocultar a timeline"
 unique_name_in_owner = true
 text = "Timeline"
 toggle_mode = true
@@ -132,182 +154,204 @@ custom_minimum_size = Vector2(146, 0)
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 0.18
 
-[node name="SelectorsScroll" type="ScrollContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection"]
+[node name="Sidebar" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection"]
+
+[node name="SelectorsScroll" type="ScrollContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar"]
 unique_name_in_owner = true
+size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="Selectors" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll"]
+[node name="Selectors" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
 
-[node name="SlotTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="SlotTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 text = "COMPARAÇÃO"
 theme_override_colors/font_color = Color(0.48, 0.75, 1, 1)
 
-[node name="Slots" type="OptionButton" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="Slots" type="OptionButton" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors"]
+tooltip_text = "Escolher o preview ativo · * indica alterações não salvas"
 unique_name_in_owner = true
 
-[node name="SlotActions" type="HBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="SlotActions" type="HBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 
-[node name="AddSlot" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/SlotActions"]
+[node name="AddSlot" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors/SlotActions"]
+tooltip_text = "Adicionar um preview com reprodução independente"
 unique_name_in_owner = true
 text = "+ Adicionar"
 size_flags_horizontal = 3
 
-[node name="RemoveSlot" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/SlotActions"]
+[node name="RemoveSlot" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors/SlotActions"]
+tooltip_text = "Remover o preview ativo após salvar ou descartar"
 unique_name_in_owner = true
 text = "−"
 tooltip_text = "Remover seleção"
 
-[node name="SelectionTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="SelectionTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 text = "PERSONAGEM"
 theme_override_colors/font_color = Color(0.48, 0.75, 1, 1)
 
-[node name="CharacterSelector" type="OptionButton" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="CharacterSelector" type="OptionButton" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 fit_to_longest_item = false
 
-[node name="ActionTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="ActionTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 text = "Animação"
 
-[node name="AnimationSelector" type="OptionButton" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="AnimationSelector" type="OptionButton" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors"]
+tooltip_text = "Selecionar animação corporal"
 unique_name_in_owner = true
 fit_to_longest_item = false
 
-[node name="DirectionTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="DirectionTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 text = "Direção"
 
-[node name="DirectionSelector" type="GridContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="DirectionSelector" type="GridContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 size_flags_horizontal = 4
 script = ExtResource("15_grid")
 
-[node name="AnchorEditor" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="AnchorEditor" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 script = ExtResource("10_anchors")
 
-[node name="AnchorLine" type="HSeparator" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/AnchorEditor"]
+[node name="AnchorLine" type="HSeparator" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors/AnchorEditor"]
 unique_name_in_owner = true
 
-[node name="AnchorTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/AnchorEditor"]
+[node name="AnchorTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors/AnchorEditor"]
 unique_name_in_owner = true
 text = "ÂNCORAS"
 theme_override_colors/font_color = Color(0.48, 0.75, 1, 1)
 
-[node name="ShowAnchors" type="CheckBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/AnchorEditor"]
+[node name="ShowAnchors" type="CheckBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors/AnchorEditor"]
+tooltip_text = "Exibir pontos de ancoragem"
 unique_name_in_owner = true
 text = "Marcadores"
 button_pressed = true
 
-[node name="AnchorTools" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/AnchorEditor"]
+[node name="AnchorTools" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors/AnchorEditor"]
 unique_name_in_owner = true
 
-[node name="AnchorList" type="ItemList" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/AnchorEditor/AnchorTools"]
+[node name="AnchorList" type="ItemList" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors/AnchorEditor/AnchorTools"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 78)
 allow_reselect = true
 
-[node name="NewAnchorName" type="LineEdit" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/AnchorEditor/AnchorTools"]
+[node name="NewAnchorName" type="LineEdit" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors/AnchorEditor/AnchorTools"]
 unique_name_in_owner = true
 placeholder_text = "Nome da âncora"
 custom_minimum_size = Vector2(65, 0)
 
-[node name="NewAnchor" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/AnchorEditor/AnchorTools"]
+[node name="NewAnchor" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors/AnchorEditor/AnchorTools"]
 unique_name_in_owner = true
 text = "+ Âncora"
 
-[node name="AnchorNotice" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/AnchorEditor/AnchorTools"]
+[node name="AnchorNotice" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors/AnchorEditor/AnchorTools"]
+theme_override_colors/font_color = Color(1, 0.8, 0.47, 1)
 unique_name_in_owner = true
 text = ""
 autowrap_mode = 2
 
-[node name="EventEditor" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="EventEditor" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 script = ExtResource("11_events")
 
-[node name="EventDivider" type="HSeparator" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/EventEditor"]
+[node name="EventDivider" type="HSeparator" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors/EventEditor"]
 unique_name_in_owner = true
 
-[node name="EventsTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/EventEditor"]
+[node name="EventsTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors/EventEditor"]
 unique_name_in_owner = true
 text = "EVENTOS"
 theme_override_colors/font_color = Color(0.48, 0.75, 1, 1)
 
-[node name="EventList" type="ItemList" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/EventEditor"]
+[node name="EventList" type="ItemList" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors/EventEditor"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 82)
 allow_reselect = true
 
-[node name="NewEvent" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/EventEditor"]
+[node name="NewEvent" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors/EventEditor"]
+tooltip_text = "Criar evento no frame atual"
 unique_name_in_owner = true
 text = "+ Evento aqui"
 
-[node name="EffectEditor" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="EffectEditor" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 script = ExtResource("12_fx")
 
-[node name="FxDivider" type="HSeparator" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/EffectEditor"]
+[node name="FxDivider" type="HSeparator" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors/EffectEditor"]
 unique_name_in_owner = true
 
-[node name="ShowEffects" type="CheckBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/EffectEditor"]
+[node name="ShowEffects" type="CheckBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors/EffectEditor"]
+tooltip_text = "Exibir efeitos no preview"
 unique_name_in_owner = true
 text = "Ver efeitos"
 button_pressed = true
 
-[node name="EffectList" type="ItemList" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/EffectEditor"]
+[node name="EffectList" type="ItemList" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors/EffectEditor"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 76)
 allow_reselect = true
 
-[node name="NewEffect" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/EffectEditor"]
+[node name="NewEffect" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors/EffectEditor"]
 unique_name_in_owner = true
 text = "+ Efeito aqui"
 
-[node name="EffectFile" type="FileDialog" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/EffectEditor"]
+[node name="EffectFile" type="FileDialog" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors/EffectEditor"]
 unique_name_in_owner = true
 file_mode = 0
 access = 0
 filters = PackedStringArray("*.tscn,*.scn ; Cenas visuais")
 
-[node name="SceneWarning" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/EffectEditor"]
+[node name="SceneWarning" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors/EffectEditor"]
+theme_override_colors/font_color = Color(1, 0.8, 0.47, 1)
 unique_name_in_owner = true
 autowrap_mode = 3
 visible = false
 
-[node name="CollisionEditor" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="CollisionEditor" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 script = ExtResource("13_boxes")
 
-[node name="Separate" type="HSeparator" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="Separate" type="HSeparator" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 
-[node name="FpsTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="FpsTitle" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 text = "FPS da animação"
 
-[node name="FPS" type="SpinBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="FPS" type="SpinBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 min_value = 1.0
 max_value = 120.0
 value = 24.0
 
-[node name="Save" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="Status" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar"]
 unique_name_in_owner = true
+autowrap_mode = 3
+max_lines_visible = 3
+theme_override_font_sizes/font_size = 12
+
+[node name="FileActions" type="HBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar"]
+theme_override_constants/separation = 4
+
+[node name="Save" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/FileActions"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
 text = "Salvar"
+tooltip_text = "Salvar a configuração deste personagem (Ctrl + S)"
 
-[node name="Discard" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
+[node name="Discard" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/Sidebar/FileActions"]
 unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
 text = "Descartar"
-
-[node name="Status" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
-unique_name_in_owner = true
-text = ""
-autowrap_mode = 2
+tooltip_text = "Confirmar o descarte e recarregar a última configuração salva"
 
 [node name="MainSplit" type="HSplitContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace"]
 unique_name_in_owner = true
@@ -444,6 +488,7 @@ text = ""
 custom_minimum_size = Vector2(118, 0)
 
 [node name="SpeedSlider" type="HSlider" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center/PlaybackScroll/Transport/Playback/SpeedRow"]
+tooltip_text = "Velocidade do preview · não altera a configuração"
 unique_name_in_owner = true
 size_flags_horizontal = 3
 custom_minimum_size = Vector2(100, 22)
@@ -459,6 +504,7 @@ text = ""
 custom_minimum_size = Vector2(118, 0)
 
 [node name="ZoomSlider" type="HSlider" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center/PlaybackScroll/Transport/Playback/ZoomRow"]
+tooltip_text = "Ampliar a visualização sem alterar a escala dos sprites"
 unique_name_in_owner = true
 size_flags_horizontal = 3
 custom_minimum_size = Vector2(100, 22)
@@ -506,6 +552,7 @@ text = "Chão Y (px do centro)"
 autowrap_mode = 2
 
 [node name="Ground" type="SpinBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EditSettings"]
+tooltip_text = "Origem de chão em pixels para este personagem"
 unique_name_in_owner = true
 min_value = -10000.0
 max_value = 10000.0
@@ -546,6 +593,7 @@ unique_name_in_owner = true
 text = "Apresentação"
 
 [node name="Presentation" type="OptionButton" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/GameSettings"]
+tooltip_text = "Ampliar a imagem mantendo a câmera do jogo"
 unique_name_in_owner = true
 fit_to_longest_item = false
 
@@ -774,6 +822,7 @@ max_value = 4096
 step = 1
 
 [node name="FxWarning" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EffectInspector"]
+theme_override_colors/font_color = Color(1, 0.8, 0.47, 1)
 unique_name_in_owner = true
 autowrap_mode = 3
 
@@ -845,6 +894,7 @@ custom_minimum_size = Vector2(0, 82)
 wrap_mode = 1
 
 [node name="EventWarning" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EventInspector"]
+theme_override_colors/font_color = Color(1, 0.8, 0.47, 1)
 unique_name_in_owner = true
 text = ""
 autowrap_mode = 2
@@ -1006,13 +1056,16 @@ text = "Segmentos"
 theme_override_colors/font_color = Color(0.48, 0.75, 1, 1)
 
 [node name="CreateSegment" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout/TimelineHeader"]
+tooltip_text = "Criar segmento em um intervalo livre"
 unique_name_in_owner = true
 text = "+ Segmento"
 
 [node name="PlaybackMode" type="OptionButton" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout/TimelineHeader"]
+tooltip_text = "Alternar entre tempo original e configurado"
 unique_name_in_owner = true
 
 [node name="AnchorTracks" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout/TimelineHeader"]
+tooltip_text = "Mostrar trilhas de anchors"
 unique_name_in_owner = true
 text = "Âncoras"
 visible = false
@@ -1020,6 +1073,7 @@ toggle_mode = true
 button_pressed = true
 
 [node name="EventTrack" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout/TimelineHeader"]
+tooltip_text = "Mostrar marcadores de eventos"
 unique_name_in_owner = true
 text = "Eventos"
 visible = false
@@ -1088,3 +1142,10 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_default_cursor_shape = 2
 script = ExtResource("8_timeline")
+
+[node name="ConfirmLoss" type="ConfirmationDialog" parent="UI/PanelContainer"]
+unique_name_in_owner = true
+cancel_button_text = "Cancelar"
+dialog_autowrap = true
+min_size = Vector2i(340, 150)
+theme_override_styles/panel = SubResource("Panel")

@@ -217,6 +217,7 @@ func test_editor() -> void:
 	check(not preview.dirty and FileAccess.file_exists(path), "explicit save")
 	lab.get_node("%Seconds").value = 5
 	lab.discard_button.pressed.emit()
+	lab.get_node("%ConfirmLoss").get_ok_button().pressed.emit()
 	var saved := preview.config.get_animation(&"storm_eye").segments[1]
 	check(saved.end_frame == 99 and saved.repeat_by_duration and saved.continuous_acceleration
 		and saved.repeat_seconds == 2.5, "persist and discard")
