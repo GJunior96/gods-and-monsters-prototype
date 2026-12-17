@@ -32,3 +32,10 @@ extends Resource
 @export var animation_action: StringName
 ## Maior valor escolhe a pose. Empates preservam a execução mais antiga.
 @export var pose_priority := 0
+
+
+@export_group("Projectile")
+## Identificador da trilha Traveling na ação vinculada.
+@export var projectile_effect_id: StringName
+@export_range(0.0, 10000.0, 0.1, "or_greater", "suffix:px") var projectile_range := 0.0
+@export_range(0.0, 60.0, 0.001, "or_greater", "suffix:s") var projectile_lifetime := 0.0

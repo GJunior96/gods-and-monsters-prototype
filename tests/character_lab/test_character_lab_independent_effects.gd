@@ -18,10 +18,14 @@ func _ready() -> void:
 func test_legacy() -> void:
 	var path := "user://old_effect_%d.tres" % Time.get_ticks_usec()
 	var file := FileAccess.open(path, FileAccess.WRITE)
-	file.store_string('[gd_resource type="Resource" format=3]\n[ext_resource type="Script" path="res://scripts/resources/animation/animation_effect.gd" id="1"]\n[resource]\nscript = ExtResource("1")\nfollow = false\n')
+	file.store_string('[gd_resource type="Resource" format=3]\n[ext_resource type="Script" path="res://scripts/resources/animation/animation_effect.gd" id="1"]\n[resource]\nscript = ExtResource("1")\nfollow = false\npreview_speed = 175.5\npreview_angle_degrees = -30.0\n')
 	file.close()
 	var old := load(path) as AnimationEffect
 	check(old.placement == AnimationEffect.Placement.DETACHED, "legacy follow=false")
+	check(old.travel_speed == 175.5 and old.travel_angle_degrees == -30, "legacy travel settings")
+	check(ResourceSaver.save(old, path) == OK, "save migrated motion")
+	var text := FileAccess.get_file_as_string(path)
+	check(text.contains("travel_speed =") and text.contains("travel_angle_degrees =") and not text.contains("preview_"), "single serialized motion")
 	check(not old.finish_independently and not old.allow_overlap, "legacy lifetime")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 

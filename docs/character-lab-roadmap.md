@@ -204,7 +204,7 @@ A ordem abaixo é a sequência de entrega. As dependências indicam quais capaci
 
 **Validação da etapa 6.1** — Godot 4.5.1, oito suítes do Lab, 367 verificações, incluindo 34 de efeitos independentes, zero falhas. Editor e inicialização headless concluídos. Em cópia de Shogar, WindBlast V5 de 2 s iniciado no frame 103 de `storm_eye` prolongou o preview em 1,875 s. Capturas em Edit e Game Preview permitiram conferir a extensão e o idle. A validação prática com WindBlast V5 de Shogar confirmou o funcionamento do preview estendido. A cobertura manual de partículas de GPU e de todas as combinações nos três modos não foi registrada.
 
-**Limite da etapa 6** — O Lab salva velocidade e direção relativa em `AnimationEffect.preview_speed` e `preview_angle_degrees`. Hoje esses valores alimentam a simulação visual de Traveling. O vínculo com hitboxes móveis pertence à etapa 7 e o consumo pelo sistema de projéteis à etapa 8.
+**Compatibilidade da etapa 6** — O Lab originalmente salvava `preview_speed` e `preview_angle_degrees`. A etapa 8.4 preserva a leitura desses campos e compartilha os parâmetros de Traveling com o gameplay.
 
 ### 7. `feat/character-lab-collisions`
 
@@ -269,6 +269,14 @@ Attached acompanha a âncora da ação e pode seguir a âncora de mesmo nome na 
 
 **Verificações da 8.3.** Godot 4.5.1 com `--headless --path .`, editor (`--editor --quit`), inicialização (`--quit-after 120`) e 15 cenas relacionadas (`--fixed-fps 60 --quit-after 900`). Foram 616 verificações, incluindo 30 novas, zero falhas e saída 0. Capturas em 640 × 360 confirmaram a continuidade do WindBlast V5 após o retorno a idle e o desaparecimento ao final. Para conferir interativamente, executar `res://tests/combat/test_attack_effects.tscn -- manual` com os assets de Shogar. A demonstração configura as trilhas em memória e permite repetir o ataque após 2,5 s. Validação manual concluída pelo desenvolvedor.
 
+**Movimento e projétil linear da 8.4.** Configurar a trilha Traveling no Lab. `AnimationEffect.travel_speed` (px/s) e `travel_angle_degrees` (relativo à orientação inicial) são a fonte comum. A leitura aceita os nomes anteriores. O salvamento explícito usa somente os novos nomes. O Lab simula a trajetória sem aplicar limites específicos do ataque.
+
+Em `AttackData`, selecionar `ProjectileAttack`, informar `animation_action`, `projectile_effect_id`, `projectile_range` (px) e `projectile_lifetime` (s). Velocidade, alcance e vida devem ser positivos. O lançamento captura a pose mundial da âncora, offset e rotação. A direção do ataque seleciona os sprites e as âncoras direcionais, sem somar novamente o ângulo de mira. As passagens seguem a política da trilha, inclusive quando o passo atravessa um lançamento. Sem sobreposição, o próximo lançamento substitui o anterior.
+
+Durante a ação o projétil usa o tempo da timeline. Depois continua em física até atingir o alcance ou o limite de vida, o que ocorrer primeiro. A cena visual pode acabar antes ou permanecer na última pose durante a dissipação. Colisões e modificadores pertencem às subetapas 8.5 e 8.6.
+
+**Verificações da 8.4.** Godot 4.5.1 com `--headless --path .`, editor (`--editor --quit`), inicialização (`--quit-after 120`) e 18 cenas relacionadas a 60 FPS fixos, com limite de 300 frames para efeitos independentes e 900 para as demais. Foram 786 verificações, incluindo 39 do projétil, zero falhas e saída 0. Capturas em 640 × 360 conferidas antes e depois do retorno a idle, no limite de alcance e após a dissipação. Para validação interativa, executar `res://tests/combat/test_linear_projectile.tscn -- manual` com os assets de Shogar. A demonstração usa cópias em memória, 140 px/s, alcance de 210 px, vida máxima de 3 s e visual de 2 s. Esses valores servem apenas ao teste. Validação manual concluída pelo desenvolvedor.
+
 **Limite da etapa 8.** O mínimo jogável inclui o projétil linear do Wind Burst, acerto isolado por execução e um upgrade de velocidade. Trajetórias guiadas, ricochetes, perfuração avançada, pooling, migração geral do elenco, balanceamento e editor de projéteis ficam para o desenvolvimento futuro.
 
 ## Persistência e validação incremental
@@ -308,7 +316,7 @@ Marcar uma etapa somente após cumprir seus critérios de conclusão e registrar
   - [x] 8.1 Reprodução compartilhada
   - [x] 8.2 Execuções independentes
   - [x] 8.3 Continuidade visual
-  - [ ] 8.4 Movimento e projétil linear
+  - [x] 8.4 Movimento e projétil linear
   - [ ] 8.5 Colisões físicas
   - [ ] 8.6 Modificadores e upgrades
   - [ ] 8.7 Wind Burst completo

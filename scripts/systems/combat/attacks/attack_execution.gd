@@ -7,16 +7,29 @@ var direction: Vector2
 var clock: CharacterAnimationPlayer
 var effects := CharacterEffectPlayer.new()
 var _body: CharacterBodyAnimation
+var projectiles: Dictionary[int, LinearProjectile] = {}
+var _travel: AnimationEffect
+var _next_launch := {}
 
 
-static func launch(actor: Node2D, data: AttackData, aim: Vector2) -> AttackExecution:
+static func launch(actor: Node2D, data: AttackData, aim: Vector2,
+		travel: AnimationEffect = null) -> AttackExecution:
 	var body := actor.get_node_or_null("BodyAnimation") as CharacterBodyAnimation
 	if not body:
 		return null
 	var timeline := body.create_timeline(data.animation_action, aim)
 	if not timeline:
 		return null
+	var first := {}
+	if travel:
+		first = timeline.effect_window(travel, false, 1)
+		if first.is_empty() or (travel.anchor_name and not timeline.effect_anchor(travel)):
+			return null
 	var instance := AttackExecution.new()
+	if travel:
+		instance._travel = travel
+		instance._next_launch = first
+		instance.effects.instance_started.connect(instance._bind_projectile)
 	instance.attack = data
 	instance.direction = aim.normalized()
 	instance.clock = timeline
@@ -25,7 +38,7 @@ static func launch(actor: Node2D, data: AttackData, aim: Vector2) -> AttackExecu
 	instance.process_physics_priority = actor.process_physics_priority - 1
 	actor.add_child(instance)
 	body.request_pose(timeline, data.pose_priority)
-	instance.effects.sync(body, timeline, timeline.action_config())
+	instance._sync_action()
 	return instance
 
 
@@ -34,11 +47,54 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	clock.advance(delta)
-	effects.sync(_body, clock, clock.action_config())
+	_sync_action()
 	if clock.elapsed >= clock.cycle_duration():
 		effects.end_action(_body.effects, clock.overflow_seconds)
+		for shot in projectiles.values():
+			if is_instance_valid(shot) and not shot.is_queued_for_deletion():
+				shot.set_physics_process(true)
+		projectiles.clear()
 		_release()
 		queue_free()
+
+
+func _sync_action() -> void:
+	if _travel:
+		# O lançamento não depende da visibilidade ou da duração da cena visual.
+		while not _next_launch.is_empty() and clock.elapsed + 1e-10 >= _next_launch.begin:
+			_launch_projectile()
+		for passage in projectiles.keys():
+			var shot := projectiles[passage]
+			if not is_instance_valid(shot) or shot.is_queued_for_deletion():
+				projectiles.erase(passage)
+			else:
+				shot.sample(clock.elapsed + clock.overflow_seconds - shot.launch_time)
+	effects.sync(_body, clock, clock.action_config())
+
+
+func _launch_projectile() -> void:
+	var passage: int = _next_launch.passage
+	if not _travel.allow_overlap:
+		_clear_projectiles()
+	var pose := _body.global_transform * CharacterEffectPlayer.local_pose(_travel, clock.effect_anchor(_travel))
+	var shot := LinearProjectile.new()
+	shot.setup(get_parent(), pose, _travel.travel_velocity(pose), _next_launch.begin, attack)
+	projectiles[passage] = shot
+	_next_launch = clock.effect_window(_travel, false, passage + 1)
+	if _next_launch.passage <= passage:
+		_next_launch = {}
+
+
+func _bind_projectile(item: CharacterEffectPlayer.Instance) -> void:
+	if item.effect == _travel and projectiles.has(item.passage):
+		item.follow_travel(projectiles[item.passage])
+
+
+func _clear_projectiles() -> void:
+	for shot in projectiles.values():
+		if is_instance_valid(shot):
+			shot.queue_free()
+	projectiles.clear()
 
 
 func _release() -> void:
@@ -48,5 +104,6 @@ func _release() -> void:
 
 
 func _exit_tree() -> void:
+	_clear_projectiles()
 	effects.clear()
 	_release()

@@ -14,11 +14,16 @@ func _ready() -> void:
 	var projectile := AttackData.new()
 	projectile.attack_id = &"projectile"
 	projectile.pattern = ProjectileAttack.new()
+	var unbound := projectile.duplicate(true) as AttackData
+	unbound.attack_id = &"missing_projectile_track"
+	unbound.animation_action = &"wind_blast"
+	unbound.projectile_range = 100
+	unbound.projectile_lifetime = 1
 	var spin := AttackData.new()
 	spin.attack_id = &"spin"
 	spin.pattern = AttackPatternSpin.new()
 	weapon.setup(player, data)
-	for attack in [projectile, spin]:
+	for attack in [projectile, unbound, spin]:
 		data.attacks.assign([attack])
 		data.emit_changed()
 		for i in 10:
@@ -26,7 +31,7 @@ func _ready() -> void:
 		check(weapon._attack_last_times.is_empty(), "no cooldown")
 		check(signals_received == 0, "no attack signal")
 		attack.pattern.execute(weapon, player, attack)
-	check(weapon._reported_unavailable.size() == 2, "one report per ID")
+	check(weapon._reported_unavailable.size() == 3, "one report per ID")
 	data.attacks.assign([projectile, slash, spin])
 	data.emit_changed()
 	check(weapon.get_runtime_data().attacks.size() == 3, "composition retained")

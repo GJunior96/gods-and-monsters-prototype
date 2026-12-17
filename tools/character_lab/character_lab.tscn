@@ -694,7 +694,7 @@ unique_name_in_owner = true
 prefix = "px/s"
 max_value = 10000.0
 step = 0.1
-tooltip_text = "Velocidade visual no Lab"
+tooltip_text = "Velocidade compartilhada com o projétil em pixels por segundo"
 
 [node name="FxTravelAngle" type="SpinBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EffectInspector"]
 unique_name_in_owner = true

@@ -50,8 +50,7 @@ func _process(delta: float) -> void:
 
 
 func _travel_pose(fx: AnimationEffect, launch: Transform2D, seconds: float) -> Transform2D:
-	var angle := launch.get_rotation() + deg_to_rad(fx.preview_angle_degrees)
-	launch.origin += Vector2.from_angle(angle) * fx.preview_speed * seconds
+	launch.origin += fx.travel_velocity(launch) * seconds
 	return launch
 
 

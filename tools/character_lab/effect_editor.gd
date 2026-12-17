@@ -113,8 +113,8 @@ func select_effect(index: int) -> void:
 		%FxAnchor.add_item(fx.anchor_name)
 	%FxAnchor.select(_anchors.find(fx.anchor_name))
 	%FxPlacement.select(fx.placement)
-	%FxTravelSpeed.value = fx.preview_speed
-	%FxTravelAngle.value = fx.preview_angle_degrees
+	%FxTravelSpeed.value = fx.travel_speed
+	%FxTravelAngle.value = fx.travel_angle_degrees
 	%FxOverlap.button_pressed = fx.allow_overlap
 	%FxIndependent.button_pressed = fx.finish_independently
 	_sync_options()
@@ -246,8 +246,8 @@ func _edit(_value = null) -> void:
 	fx.anchor_name = _anchors[%FxAnchor.selected]
 	_sync_options()
 	fx.placement = %FxPlacement.selected
-	fx.preview_speed = %FxTravelSpeed.value
-	fx.preview_angle_degrees = %FxTravelAngle.value
+	fx.travel_speed = %FxTravelSpeed.value
+	fx.travel_angle_degrees = %FxTravelAngle.value
 	fx.finish_independently = %FxIndependent.button_pressed
 	fx.allow_overlap = %FxOverlap.button_pressed
 	fx.offset = Vector2(%FxX.value, %FxY.value)

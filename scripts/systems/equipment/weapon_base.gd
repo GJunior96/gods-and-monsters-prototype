@@ -62,7 +62,7 @@ func try_attack() -> void:
 		if attack == null or attack.pattern == null:
 			continue
 		# Mantém os dados para os modificadores sem consumir cooldown ou emitir on_attack.
-		if attack.pattern is ProjectileAttack or attack.pattern is AttackPatternSpin:
+		if attack.pattern is AttackPatternSpin or (attack.pattern is ProjectileAttack and not attack.animation_action):
 			if not _reported_unavailable.has(attack.attack_id):
 				_reported_unavailable[attack.attack_id] = true
 				GlobalLogger.log("Ataque indisponível: %s" % attack.attack_id, GlobalLogger.LogLevel.WARN)
