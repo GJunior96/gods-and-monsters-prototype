@@ -7,6 +7,7 @@ extends Node2D
 @export var walk_action := "walk"
 @export var attack_pose := ""
 
+var effects := CharacterEffectPlayer.new()
 var sprite := AnimatedSprite2D.new()
 var _local := CharacterAnimationPlayer.new(sprite)
 var _poses: Dictionary[CharacterAnimationPlayer, int] = {}
@@ -43,7 +44,7 @@ func _ready() -> void:
 		sprite.position.y = -config.ground_y if is_finite(config.ground_y) else -CharacterFrames.ground_offset(sprite)
 
 
-func _present(action: String, direction: String) -> bool:
+func _present(action: String, direction: String, keep_phase := false) -> bool:
 	if not _directions.has(action):
 		return false
 	var available: Array = _directions[action]
@@ -51,7 +52,17 @@ func _present(action: String, direction: String) -> bool:
 		direction = available[0]
 	if not _bind_frames(action, direction):
 		return false
+	var time := _local.elapsed
+	if not keep_phase:
+		effects.end_action(effects)
 	_local.start(action + "_" + direction, config.get_animation(action), direction)
+	if keep_phase:
+		# Mudar a direção mantém a ocorrência e a pose de lançamento de Detached.
+		var duration := _local.cycle_duration()
+		_local.seek_time(fmod(time, duration) if _local.loop else minf(time, duration), duration)
+		if _local.elapsed < duration:
+			_local.play()
+	effects.sync(self, _local, _local.action_config())
 	return true
 
 
@@ -79,13 +90,22 @@ func update_movement(velocity: Vector2, delta: float) -> void:
 			_locomotion = walk_action
 	if _selected:
 		_draw_timeline()
+		effects.advance_continuing(delta, player)
 		return
 	if not _one_shot:
 		_resume_movement()
-	player.advance(delta)
-	if _one_shot and not sprite.is_playing():
-		_one_shot = false
-		_resume_movement(true)
+	if player.playback_rate() > 0:
+		var cycle := player.cycle
+		player.advance(delta)
+		if cycle != player.cycle:
+			effects.end_action(effects, delta)
+		effects.sync(self, player, player.action_config())
+		if not player.loop and player.elapsed >= player.cycle_duration():
+			effects.end_action(effects, player.overflow_seconds)
+			if _one_shot:
+				_one_shot = false
+				_resume_movement(true)
+	effects.advance_continuing(delta, player)
 	var frames := sprite.sprite_frames as CharacterFrames
 	frames.ensure_texture(sprite.animation, sprite.frame)
 
@@ -96,12 +116,7 @@ func _resume_movement(force := false) -> void:
 	if not force and current_action == _locomotion and current_direction == direction:
 		return
 	var keep_phase := not force and current_action == _locomotion
-	var time := player.elapsed
-	if _present(_locomotion, direction) and keep_phase:
-		var duration := player.cycle_duration()
-		player.seek_time(fmod(time, duration) if player.loop else minf(time, duration), duration)
-		if player.elapsed < duration:
-			player.play()
+	_present(_locomotion, direction, keep_phase)
 
 
 func play_pose(action: String, facing: Vector2) -> void:
@@ -157,6 +172,7 @@ func _select_pose() -> void:
 	if not next:
 		_resume_movement(true)
 		return
+	effects.end_action(effects)
 	_local.pause()
 	_facing = next.direction()
 	if not _bind_frames(next.action_config().action_name, _facing):
@@ -171,3 +187,7 @@ func _draw_timeline() -> void:
 	var frames := sprite.sprite_frames as CharacterFrames
 	if frames.ensure_texture(sprite.animation, index):
 		sprite.set_frame_and_progress(index, _selected.frame_progress)
+
+
+func _exit_tree() -> void:
+	effects.clear()

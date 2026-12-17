@@ -1,11 +1,17 @@
 class_name CharacterEffectPlayer
 extends RefCounted
 
+signal instance_started(item: Instance)
+
+
 class Instance:
 	var root: Node2D
 	var visual: Node2D
 	var effect: AnimationEffect
 	var launch: Transform2D
+	var travel_source: Node2D
+	var handoff_tick := -1
+
 	var elapsed_seconds := 0.0
 	var passage: int
 	var cycle: int
@@ -15,6 +21,22 @@ class Instance:
 	var materials: Array[ShaderMaterial] = []
 	var rates := {}
 	var last_age := -1.0
+
+	# A trajetória pertence à fonte externa. Sem ela, preservar a pose de lançamento.
+	func follow_travel(source: Node2D) -> void:
+		if effect.placement == AnimationEffect.Placement.TRAVELING:
+			travel_source = source
+			_sync_travel()
+
+	func _sync_travel() -> void:
+		if is_instance_valid(root) and is_instance_valid(travel_source) and travel_source.is_inside_tree():
+			root.global_transform = travel_source.global_transform
+
+	func dispose() -> void:
+		if is_instance_valid(root) and not root.is_queued_for_deletion():
+			root.hide()
+			root.process_mode = Node.PROCESS_MODE_DISABLED
+			root.queue_free()
 
 	func prepare(node: Node) -> void:
 		if node is AnimatedSprite2D and node.sprite_frames:
@@ -37,6 +59,7 @@ class Instance:
 			prepare(child)
 
 	func sample(age: float, rate: float) -> void:
+		_sync_travel()
 		root.process_mode = Node.PROCESS_MODE_INHERIT if rate > 0 else Node.PROCESS_MODE_DISABLED
 		for emitter in particles:
 			if not is_instance_valid(emitter):
@@ -80,6 +103,7 @@ class Instance:
 
 
 var instances := {}
+var continuing: Array[Instance] = []
 var visible := true
 var hidden := {}
 var _invalid := {}
@@ -98,15 +122,49 @@ static func is_visual(node: Node) -> bool:
 func clear() -> void:
 	for effect in instances.keys():
 		_release(effect)
+	for item in continuing:
+		item.dispose()
+	continuing.clear()
 	_invalid.clear()
 
 
 func _release(effect: Variant) -> void:
 	var item: Instance = instances[effect]
 	instances.erase(effect)
-	item.root.hide()
-	item.root.process_mode = Node.PROCESS_MODE_DISABLED
-	item.root.queue_free()
+	item.dispose()
+
+
+# Transferir só ocorrências já lançadas. O relógio da ação pode terminar sem
+# estender cooldown, eventos ou a prioridade corporal pela duração do visual.
+func end_action(destination: CharacterEffectPlayer, overflow := 0.0) -> void:
+	for key in instances.keys():
+		var item: Instance = instances[key]
+		instances.erase(key)
+		var fx := item.effect
+		if not fx.use_seconds or not fx.finish_independently or item.elapsed_seconds + overflow >= fx.duration_seconds:
+			item.dispose()
+			continue
+		item.handoff_tick = Engine.get_physics_frames()
+		item.elapsed_seconds += overflow
+		destination.continuing.append(item)
+
+
+func advance_continuing(delta: float, pose_player: CharacterAnimationPlayer) -> void:
+	for i in range(continuing.size() - 1, -1, -1):
+		var item := continuing[i]
+		var fx := item.effect
+		if item.handoff_tick != Engine.get_physics_frames():
+			item.elapsed_seconds += delta
+		if not is_instance_valid(item.root) or not is_instance_valid(item.visual) or item.elapsed_seconds + 1e-10 >= fx.duration_seconds:
+			item.dispose()
+			continuing.remove_at(i)
+			continue
+		if fx.follow and fx.anchor_name:
+			var pose := pose_player.get_anchor(fx.anchor_name)
+			if pose:
+				item.root.transform = local_pose(fx, pose)
+				item.root.z_index = clampi(fx.z_index + pose.z_index, -4096, 4096)
+		item.sample(item.elapsed_seconds, 1.0)
 
 
 func sync(origin: Node2D, player: CharacterAnimationPlayer, action: AnimationConfig,
@@ -176,6 +234,7 @@ func _sync_one(origin: Node2D, player: CharacterAnimationPlayer, effect: Animati
 	if fresh:
 		item.root.add_child(item.visual)
 		item.prepare(item.visual)
+		instance_started.emit(item)
 	if is_instance_valid(item.visual) and not item.visual.is_queued_for_deletion():
 		var rate := player.playback_rate() * (1.0 if effect.use_seconds else player.instant_speed)
 		item.elapsed_seconds = maxf(0, player.elapsed - window.begin)

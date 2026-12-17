@@ -263,6 +263,12 @@ Um vínculo indisponível não consome cooldown nem conta como disparo. A arma e
 
 Para validação interativa, executar `res://tests/combat/test_linked_attacks.tscn -- manual` com os assets de Shogar. A cena usa cópias em memória. Conferir o Slash legado, a pose curta de `wind_blast`, o evento de `storm_eye` no frame 3 enquanto oculto e a retomada dessa ação até voltar à locomoção. A sequência foi verificada em modo headless e validada manualmente pelo desenvolvedor.
 
+**Continuidade visual da 8.3.** Cada execução vinculada sincroniza seu próprio `CharacterEffectPlayer`, mesmo quando outra pose está visível. A apresentação local também reproduz as trilhas de locomoção e poses avulsas. Ao terminar a ação, somente efeitos em segundos com `finish_independently` continuam até o fim da duração visual. A mesma instância conserva a idade, inclusive a fração do passo que ultrapassou o fim da ação. Cancelar uma execução libera seus efeitos ativos. Remover o personagem libera também os visuais remanescentes.
+
+Attached acompanha a âncora da ação e pode seguir a âncora de mesmo nome na pose seguinte. Detached mantém a transformação mundial de lançamento. Traveling aceita uma transformação externa por ocorrência com `follow_travel`. Sem fonte conserva a pose inicial e, ao perder a fonte, mantém a última transformação recebida. O deslocamento do projétil pertence à 8.4.
+
+**Verificações da 8.3.** Godot 4.5.1 com `--headless --path .`, editor (`--editor --quit`), inicialização (`--quit-after 120`) e 15 cenas relacionadas (`--fixed-fps 60 --quit-after 900`). Foram 616 verificações, incluindo 30 novas, zero falhas e saída 0. Capturas em 640 × 360 confirmaram a continuidade do WindBlast V5 após o retorno a idle e o desaparecimento ao final. Para conferir interativamente, executar `res://tests/combat/test_attack_effects.tscn -- manual` com os assets de Shogar. A demonstração configura as trilhas em memória e permite repetir o ataque após 2,5 s. Validação manual concluída pelo desenvolvedor.
+
 **Limite da etapa 8.** O mínimo jogável inclui o projétil linear do Wind Burst, acerto isolado por execução e um upgrade de velocidade. Trajetórias guiadas, ricochetes, perfuração avançada, pooling, migração geral do elenco, balanceamento e editor de projéteis ficam para o desenvolvimento futuro.
 
 ## Persistência e validação incremental
@@ -301,7 +307,7 @@ Marcar uma etapa somente após cumprir seus critérios de conclusão e registrar
 - [ ] 8. Integração com gameplay
   - [x] 8.1 Reprodução compartilhada
   - [x] 8.2 Execuções independentes
-  - [ ] 8.3 Continuidade visual
+  - [x] 8.3 Continuidade visual
   - [ ] 8.4 Movimento e projétil linear
   - [ ] 8.5 Colisões físicas
   - [ ] 8.6 Modificadores e upgrades

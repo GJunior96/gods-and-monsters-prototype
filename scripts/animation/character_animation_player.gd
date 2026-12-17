@@ -59,6 +59,8 @@ var fps := 24.0
 var loop := true
 var configured := true
 var elapsed := 0.0
+# Fração do passo além do fim da ação, para continuar visuais sem perder tempo.
+var overflow_seconds := 0.0
 var crossed_hits: Array[AnimationCollision] = []
 var original_duration := 0.0
 var effective_duration := 0.0
@@ -118,6 +120,7 @@ func _begin(count: int, config: AnimationConfig, direction: String) -> void:
 	refresh_anchors(config)
 	_ended = false
 	elapsed = 0.0
+	overflow_seconds = 0.0
 	_rebuild()
 	_present()
 
@@ -182,6 +185,7 @@ func _reset_emission() -> void:
 
 
 func advance(delta: float, preview_action: AnimationConfig = null) -> void:
+	overflow_seconds = 0.0
 	var rate := playback_rate()
 	if rate <= 0.0 or _count == 0 or delta <= 0.0:
 		return
@@ -208,6 +212,7 @@ func advance(delta: float, preview_action: AnimationConfig = null) -> void:
 			_in_cycle.clear()
 			_initial_pending = true
 			elapsed = 0.0
+	overflow_seconds = maxf(0.0, target - duration)
 	target = clampf(target, 0.0, duration)
 	if not _event_frames.is_empty():
 		_cross_events(minf(target, cycle_duration()))
