@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[sub_resource type="Shader" id="Shader"]
+code = "shader_type canvas_item;
+uniform float effect_time = 0.0;
+void fragment() {
+	COLOR = vec4(0.12, 0.85, 1.0, 0.75 + 0.25 * sin(effect_time * 10.0));
+}"
+
+[sub_resource type="ShaderMaterial" id="Material"]
+shader = SubResource("Shader")
+
+[node name="Pulse" type="Node2D"]
+
+[node name="Diamond" type="Polygon2D" parent="."]
+material = SubResource("Material")
+polygon = PackedVector2Array(0, -9, 6, 0, 0, 9, -6, 0)
+
+[node name="Sparks" type="CPUParticles2D" parent="."]
+amount = 12
+lifetime = 0.4
+direction = Vector2(0, -1)
+spread = 60.0
+gravity = Vector2(0, -20)
+initial_velocity_min = 15.0
+initial_velocity_max = 50.0

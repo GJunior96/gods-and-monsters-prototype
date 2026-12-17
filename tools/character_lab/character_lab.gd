@@ -74,6 +74,7 @@ func _process(_delta: float) -> void:
 
 
 func _connect_signals() -> void:
+	%EffectEditor.effects_changed.connect(_on_effects_changed)
 	%EventEditor.events_changed.connect(_on_events_changed)
 	%EventEditor.navigated.connect(_update_play_pause_button)
 	%EventLogToggle.toggled.connect(_toggle_history)
@@ -104,6 +105,10 @@ func _connect_signals() -> void:
 	fps_input.value_changed.connect(_on_fps_changed)
 	save_button.pressed.connect(_save)
 	discard_button.pressed.connect(_discard)
+	%RestartPreview.pressed.connect(func():
+		character_preview.restart()
+		_update_play_pause_button()
+	)
 	previous_frame_button.pressed.connect(_on_previous_frame_pressed)
 	next_frame_button.pressed.connect(_on_next_frame_pressed)
 
@@ -300,6 +305,7 @@ func _update_frame_controls() -> void:
 	%Timeline.bind_preview(character_preview, mode == Mode.EDIT)
 	%AnchorEditor.bind_preview(character_preview, mode == Mode.EDIT, mode == Mode.GAME)
 	%EventEditor.bind_preview(character_preview, mode == Mode.EDIT)
+	%EffectEditor.bind_preview(character_preview, mode == Mode.EDIT)
 	var total: int = character_preview.get_frame_count()
 
 	frame_slider.min_value = 0
@@ -321,8 +327,19 @@ func _update_frame_display() -> void:
 
 	var current: int = character_preview.player.source_frame()
 
-	frame_label.text = "Frame: %d / %d" % [current, total]
-	frame_slider.set_value_no_signal(current - 1)
+	var player := character_preview.player
+	var duration := character_preview.total_duration()
+	var extended := duration > player.cycle_duration()
+	frame_slider.set_block_signals(true)
+	frame_slider.step = 0.0 if extended else 1.0
+	frame_slider.max_value = duration if extended else float(total - 1)
+	frame_slider.set_block_signals(false)
+	frame_slider.tooltip_text = "Tempo efetivo do preview (s)" if extended else "Frame de origem"
+	frame_slider.set_value_no_signal(player.elapsed if extended else float(current - 1))
+	if character_preview.in_extension():
+		frame_label.text = "FX +%.2f s" % (player.elapsed - player.cycle_duration())
+	else:
+		frame_label.text = "Frame: %d / %d" % [current, total]
 
 
 func _on_frame_slider_changed(value: float) -> void:
@@ -333,8 +350,11 @@ func _on_frame_slider_changed(value: float) -> void:
 
 	character_preview.pause()
 
-	var target_frame: int = clampi(int(value), 0, total - 1)
-	character_preview.player.seek(target_frame + 1)
+	if character_preview.total_duration() > character_preview.player.cycle_duration():
+		character_preview.seek_time(value)
+	else:
+		var target_frame := clampi(int(value), 0, total - 1)
+		character_preview.player.seek(target_frame + 1)
 
 	_update_play_pause_button()
 	_update_frame_display()
@@ -389,6 +409,9 @@ func _update_save_controls() -> void:
 
 
 func _save() -> void:
+	if %EffectEditor.has_invalid_name():
+		status.text = "Corrija o identificador do efeito antes de salvar."
+		return
 	if %EventInspector.visible and not %EventWarning.text.is_empty():
 		status.text = "Corrija o evento antes de salvar."
 		return
@@ -463,7 +486,13 @@ func _on_events_changed() -> void:
 	_update_play_pause_button()
 
 
+func _on_effects_changed() -> void:
+	_share_changes()
+	_update_save_controls()
+
+
 func _on_anchors_changed() -> void:
+	%EffectEditor.bind_preview(character_preview, mode == Mode.EDIT)
 	_share_changes()
 	for item in previews:
 		if item != character_preview and item.config == character_preview.config:

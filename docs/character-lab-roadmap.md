@@ -179,15 +179,40 @@ A ordem abaixo é a sequência de entrega. As dependências indicam quais capaci
 
 **Dependências** — Etapas 4 e 5.
 
-- É possível configurar cenas de efeitos e partículas por âncora, deslocamento, escala, rotação, duração e camada visual, reutilizando os eventos de início e fim quando adequados.
+- Efeitos com duração possuem intervalos próprios em `AnimationConfig.effects`. Eventos pontuais continuam independentes. Não é preciso criar pares de eventos para abrir e fechar cada intervalo.
 - Em Shogar, direção, velocidade e repetição mantêm o efeito sincronizado. Encerrar ou trocar a ação libera os efeitos encerrados, sem duplicar instâncias ao navegar.
 - A navegação restaura os efeitos conforme o suporte de cada cena. Limitações de reconstrução ficam identificadas.
+
+**Funcionalidades concluídas na etapa 6**
+
+- Criar, selecionar, editar e remover efeitos por ação, com identificador único, cena `PackedScene`, trilha individual na timeline e Inspector contextual. Salvar, recarregar e descartar preservam os dados da configuração e mantêm o estado de execução separado por preview.
+
+- Em Edit, pausar no frame desejado e usar **+ Efeito aqui**. Escolher uma cena visual confiável com raiz `Node2D` (.tscn ou .scn), sem corpos, áreas, câmeras, viewports ou CanvasLayer. Scripts da cena podem executar ao instanciar. Selecionar pela lista ou pela trilha **FX** e editar no Inspector. **Habilitado** integra a cópia de trabalho e o salvamento explícito. **Ver efeitos** e **Visível no preview** afetam apenas a visualização local.
+- `CharacterAnimationPlayer` calcula o intervalo a partir do frame de origem (base 1), incluindo o início e excluindo o fim. A duração em frames acompanha a curva e conta os frames de cada passagem. Em segundos, acompanha o tempo efetivo do player. A velocidade global e a pausa afetam ambas. O Inspector mostra a duração efetiva da ocorrência e a passagem de início.
+- As cinco políticas de eventos determinam os inícios elegíveis. Por padrão, uma nova ocorrência substitui a anterior e o fim da ação encerra os intervalos. Um avanço que atravessa o intervalo inteiro não cria uma instância atrasada. A navegação consulta o estado visual sem emitir eventos.
+- Cada preview tem seu `CharacterEffectPlayer`. O efeito segue a origem de chão ou a âncora interpolada, com offset local, escala, rotação e camada. O modo Detached fixa a pose inicial no mundo. A ausência da âncora na direção atual suspende o efeito. Renomear a âncora atualiza os vínculos.
+- Ao navegar, sprites animados usam os pesos dos frames e clips atribuídos ao `AnimationPlayer` usam busca temporal. Partículas reiniciam de forma aproximada. Shaders podem receber o parâmetro local `effect_time` em segundos. O relógio global do shader e scripts arbitrários não têm reconstrução garantida.
+
+**Validação da etapa 6** — Godot 4.5.1, sete suítes do Lab, 333 verificações, incluindo 51 de efeitos, zero falhas. Editor e inicialização headless concluídos. A cópia temporária de `storm_eye` cobriu as passagens aceleradas, o trecho final, vínculos, edição e persistência. Capturas automatizadas permitiram revisar Edit e Game Preview. A reconstrução de partículas de GPU continua aproximada.
+
+#### 6.1. Efeitos independentes
+
+- **Attached** acompanha a origem ou âncora. **Detached** captura a pose de lançamento. **Traveling** usa essa pose e simula deslocamento linear em px/s, com ângulo relativo à orientação inicial. O Lab calcula a posição pela idade em segundos efetivos, inclusive ao navegar para trás. O movimento real continua reservado ao sistema de projéteis. Resources antigos com `follow = false` são lidos como Detached.
+- **Concluir após ação** permite que efeitos em segundos terminem após o corpo. **Sobrepor passagens** mantém instâncias simultâneas da mesma configuração, com idades e poses próprias. As duas opções são independentes e desativadas por padrão.
+- O preview dura até o fim do corpo ou da última ocorrência persistente elegível, o que vier por último. A régua mantém os frames de origem e acrescenta **Após ação** em segundos. Em previews estendidos, o slider percorre o tempo efetivo completo, incluindo repetições. O loop respeita o fim do preview. Reiniciar limpa instâncias e políticas de disparo único. Trocar manualmente de ação ou personagem encerra a sessão anterior.
+- Na extensão, o Lab mostra `idle` sem emitir eventos nem substituir a ação editada. Sem idle, mantém o último frame. Attached usa a âncora correspondente do idle quando disponível e conserva a última pose corporal nos demais casos.
+
+**Validação da etapa 6.1** — Godot 4.5.1, oito suítes do Lab, 367 verificações, incluindo 34 de efeitos independentes, zero falhas. Editor e inicialização headless concluídos. Em cópia de Shogar, WindBlast V5 de 2 s iniciado no frame 103 de `storm_eye` prolongou o preview em 1,875 s. Capturas em Edit e Game Preview permitiram conferir a extensão e o idle. A validação prática com WindBlast V5 de Shogar confirmou o funcionamento do preview estendido. A cobertura manual de partículas de GPU e de todas as combinações nos três modos não foi registrada.
+
+**Limite da etapa 6** — O Lab salva velocidade e direção relativa em `AnimationEffect.preview_speed` e `preview_angle_degrees`. Hoje esses valores alimentam a simulação visual de Traveling. O vínculo com hitboxes móveis pertence à etapa 7 e o consumo pelo sistema de projéteis à etapa 8.
 
 ### 7. `feat/character-lab-collisions`
 
 **Dependências** — Etapas 2, 4 e 5. A verificação conjunta com efeitos utiliza a etapa 6.
 
 - Corpo físico, hurtbox e hitbox podem ser editados e visualizados separadamente. A hitbox aparece ativa apenas nas janelas configuradas.
+- Permitir que a hitbox acompanhe a trajetória simulada de cada ocorrência de um efeito móvel, inclusive após o fim da ação corporal. A posição deve coincidir ao reproduzir, pausar e navegar até o mesmo instante.
+- Configurar a janela ativa de dano independentemente da duração visual. Validar com o WindBlast V5 ainda visível e em movimento após a desativação da hitbox.
 - Uma edição de geometria compartilhada se reflete no efeito e na hitbox. Com formas independentes, alterar uma preserva a outra.
 - O preview permite inspecionar os limites das janelas e as passagens repetidas sem aplicar dano. Janelas curtas atravessadas em um passo ficam cobertas por regressão.
 
@@ -197,6 +222,9 @@ A ordem abaixo é a sequência de entrega. As dependências indicam quais capaci
 
 - Refinar o tema, a hierarquia visual, os espaçamentos e a consistência entre os três modos com base nos mockups e na validação de uso.
 - O gameplay usa diretamente os Resources salvos e o mesmo `CharacterAnimationPlayer`. Shogar apresenta poses, âncoras, efeitos e janelas equivalentes aos do Lab para a mesma ação, direção e instante.
+- Estabelecer uma única fonte de verdade para a velocidade e a direção compartilhadas. Reaproveitar os valores configurados no Lab sem manter cópias concorrentes em `AnimationEffect` e `AttackData`. O Lab simula a trajetória e o sistema de projéteis executa o deslocamento real no gameplay, uma única vez.
+- Tratar separadamente duração visual, tempo de vida do projétil, alcance e janela de dano. Conforme a configuração do ataque, permitir que o efeito continue após o fim da animação corporal ou da janela de dano, sem prolongar a possibilidade de acerto.
+- Aplicar modificadores e upgrades aos valores efetivos de movimento, preservando os Resources originais. Validar com WindBlast V5 que um aumento de velocidade altera a trajetória sem acelerar a animação interna do vento nem alterar sua duração, salvo configuração explícita.
 - Ataques legados continuam funcionais. Ataques vinculados seguem a timeline sem um segundo relógio concorrente. A seleção da pose corporal preserva a execução simultânea e os cooldowns independentes.
 - O combate mantém isolamento de alvos, políticas de acerto e modificadores, inclusive com geometria compartilhada. A integração é validada em gameplay interativo.
 
@@ -231,6 +259,6 @@ Marcar uma etapa somente após cumprir seus critérios de conclusão e registrar
 - [ ] 3. Timeline — implementação e regressões concluídas, validação manual pendente
 - [ ] 4. Âncoras direcionais — implementação e regressões concluídas, validação manual pendente
 - [ ] 5. Eventos sincronizados — implementação e regressões concluídas, validação manual pendente
-- [ ] 6. Efeitos e partículas
+- [x] 6. Efeitos, partículas e continuidade após a ação (6.1) — implementação e regressões concluídas, validação prática com WindBlast V5 de Shogar
 - [ ] 7. Colisões e janelas de ativação
 - [ ] 8. Integração com gameplay

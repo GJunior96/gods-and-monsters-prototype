@@ -231,6 +231,13 @@ func _rename() -> void:
 		if keys[i] and keys[i].anchor_name == selected:
 			keys[i] = keys[i].duplicate()
 			keys[i].anchor_name = id
+	var action := preview.config.get_animation(preview.current_action)
+	var data := action.effects.duplicate()
+	for i in data.size():
+		if data[i] and data[i].anchor_name == selected:
+			data[i] = data[i].duplicate()
+			data[i].anchor_name = id
+	preview.replace_effects(data)
 	if overlay.is_hidden(preview, selected):
 		_show_selected(true)
 		overlay.hidden_names[overlay.visibility_id(preview, id)] = true
@@ -240,6 +247,10 @@ func _rename() -> void:
 
 func _confirm_remove() -> void:
 	%ConfirmDeleteAnchor.dialog_text = "Excluir '%s' em todas as direções de %s?" % [selected, preview.current_action]
+	for fx in preview.config.get_animation(preview.current_action).effects:
+		if fx and fx.anchor_name == selected:
+			%ConfirmDeleteAnchor.dialog_text += "\nEfeitos associados ficarão suspensos até receberem uma âncora válida."
+			break
 	%ConfirmDeleteAnchor.popup_centered()
 
 

@@ -8,6 +8,7 @@ class_name AnimationConfig
 
 @export_group("Timeline")
 @export var segments: Array[AnimationSegment] = []
+@export var effects: Array[AnimationEffect] = []
 @export var events: Array[AnimationEvent] = []
 
 @export_group("Anchors")

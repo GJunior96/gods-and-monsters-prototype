@@ -14,6 +14,8 @@
 [ext_resource type="Script" path="res://tools/character_lab/anchor_overlay.gd" id="9_overlay"]
 [ext_resource type="Script" path="res://tools/character_lab/anchor_editor.gd" id="10_anchors"]
 
+[ext_resource type="Script" path="res://tools/character_lab/effect_editor.gd" id="12_fx"]
+
 [ext_resource type="Script" path="res://tools/character_lab/event_editor.gd" id="11_events"]
 
 [sub_resource type="StyleBoxFlat" id="Panel"]
@@ -224,6 +226,38 @@ allow_reselect = true
 unique_name_in_owner = true
 text = "+ Evento aqui"
 
+[node name="EffectEditor" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
+unique_name_in_owner = true
+script = ExtResource("12_fx")
+
+[node name="FxDivider" type="HSeparator" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/EffectEditor"]
+unique_name_in_owner = true
+
+[node name="ShowEffects" type="CheckBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/EffectEditor"]
+unique_name_in_owner = true
+text = "Ver efeitos"
+button_pressed = true
+
+[node name="EffectList" type="ItemList" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/EffectEditor"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 76)
+allow_reselect = true
+
+[node name="NewEffect" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/EffectEditor"]
+unique_name_in_owner = true
+text = "+ Efeito aqui"
+
+[node name="EffectFile" type="FileDialog" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/EffectEditor"]
+unique_name_in_owner = true
+file_mode = 0
+access = 0
+filters = PackedStringArray("*.tscn,*.scn ; Cenas visuais")
+
+[node name="SceneWarning" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors/EffectEditor"]
+unique_name_in_owner = true
+autowrap_mode = 3
+visible = false
+
 [node name="Separate" type="HSeparator" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 
@@ -335,6 +369,11 @@ custom_minimum_size = Vector2(100, 22)
 [node name="FrameControls" type="HBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center/PlaybackScroll/Transport/Playback"]
 unique_name_in_owner = true
 alignment = 1
+
+[node name="RestartPreview" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center/PlaybackScroll/Transport/Playback/FrameControls"]
+unique_name_in_owner = true
+text = "↺"
+tooltip_text = "Reiniciar preview"
 
 [node name="PreviousFrame" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center/PlaybackScroll/Transport/Playback/FrameControls"]
 unique_name_in_owner = true
@@ -584,6 +623,136 @@ text = "Voltar"
 unique_name_in_owner = true
 title = "Excluir âncora"
 
+[node name="EffectInspector" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties"]
+unique_name_in_owner = true
+visible = false
+
+[node name="FxName" type="LineEdit" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EffectInspector"]
+unique_name_in_owner = true
+placeholder_text = "Identificador"
+
+[node name="FxScene" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EffectInspector"]
+unique_name_in_owner = true
+clip_text = true
+
+[node name="FxEnabled" type="CheckBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EffectInspector"]
+unique_name_in_owner = true
+text = "Habilitado"
+
+[node name="FxVisible" type="CheckBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EffectInspector"]
+unique_name_in_owner = true
+text = "Visível no preview"
+
+[node name="FxStart" type="SpinBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EffectInspector"]
+unique_name_in_owner = true
+prefix = "Início"
+min_value = 1
+
+[node name="FxUnit" type="OptionButton" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EffectInspector"]
+unique_name_in_owner = true
+
+[node name="FxDuration" type="SpinBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EffectInspector"]
+unique_name_in_owner = true
+max_value = 100000
+
+[node name="FxTiming" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EffectInspector"]
+unique_name_in_owner = true
+
+[node name="FxPolicy" type="OptionButton" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EffectInspector"]
+unique_name_in_owner = true
+clip_text = true
+
+[node name="FxAnchor" type="OptionButton" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EffectInspector"]
+unique_name_in_owner = true
+clip_text = true
+
+[node name="FxPlacement" type="OptionButton" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EffectInspector"]
+unique_name_in_owner = true
+clip_text = true
+
+[node name="FxTravelSpeed" type="SpinBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EffectInspector"]
+unique_name_in_owner = true
+prefix = "px/s"
+max_value = 10000.0
+step = 0.1
+tooltip_text = "Velocidade visual no Lab"
+
+[node name="FxTravelAngle" type="SpinBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EffectInspector"]
+unique_name_in_owner = true
+prefix = "Direção °"
+min_value = -360.0
+max_value = 360.0
+step = 0.1
+tooltip_text = "Ângulo relativo à orientação inicial do efeito"
+
+[node name="FxIndependent" type="CheckBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EffectInspector"]
+unique_name_in_owner = true
+text = "Concluir após ação"
+tooltip_text = "Disponível para duração em segundos"
+
+[node name="FxOverlap" type="CheckBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EffectInspector"]
+unique_name_in_owner = true
+text = "Sobrepor passagens"
+
+[node name="FxX" type="SpinBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EffectInspector"]
+unique_name_in_owner = true
+prefix = "Offset X"
+min_value = -4096
+max_value = 4096
+step = 0.01
+
+[node name="FxY" type="SpinBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EffectInspector"]
+unique_name_in_owner = true
+prefix = "Offset Y"
+min_value = -4096
+max_value = 4096
+step = 0.01
+
+[node name="FxScaleX" type="SpinBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EffectInspector"]
+unique_name_in_owner = true
+prefix = "Escala X"
+min_value = -4096
+max_value = 4096
+step = 0.01
+
+[node name="FxScaleY" type="SpinBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EffectInspector"]
+unique_name_in_owner = true
+prefix = "Escala Y"
+min_value = -4096
+max_value = 4096
+step = 0.01
+
+[node name="FxAngle" type="SpinBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EffectInspector"]
+unique_name_in_owner = true
+prefix = "Rotação °"
+min_value = -4096
+max_value = 4096
+step = 0.01
+
+[node name="FxLayer" type="SpinBox" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EffectInspector"]
+unique_name_in_owner = true
+prefix = "Camada"
+min_value = -4096
+max_value = 4096
+step = 1
+
+[node name="FxWarning" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EffectInspector"]
+unique_name_in_owner = true
+autowrap_mode = 3
+
+[node name="FxHelp" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EffectInspector"]
+unique_name_in_owner = true
+autowrap_mode = 3
+text = "Partículas reiniciam ao navegar. Shaders podem usar effect_time em segundos."
+
+[node name="DeleteEffect" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EffectInspector"]
+unique_name_in_owner = true
+text = "Excluir efeito"
+
+[node name="CloseEffect" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/EffectInspector"]
+unique_name_in_owner = true
+text = "Fechar"
+
 [node name="EventInspector" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties"]
 unique_name_in_owner = true
 visible = false
@@ -819,6 +988,13 @@ text = "Eventos"
 visible = false
 toggle_mode = true
 button_pressed = true
+
+[node name="EffectTracks" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout/TimelineHeader"]
+unique_name_in_owner = true
+text = "FX"
+toggle_mode = true
+button_pressed = true
+tooltip_text = "Trilhas de efeitos"
 
 [node name="Durations" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout/TimelineHeader"]
 unique_name_in_owner = true

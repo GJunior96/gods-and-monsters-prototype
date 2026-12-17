@@ -162,12 +162,19 @@ func _reset_emission() -> void:
 	_initial_pending = true
 
 
-func advance(delta: float) -> void:
+func advance(delta: float, preview_action: AnimationConfig = null) -> void:
 	if not _sprite.is_playing() or _count == 0 or delta <= 0.0:
 		return
-	var duration := cycle_duration()
+	var duration := preview_duration(preview_action)
 	var target := elapsed + delta * _sprite.speed_scale
-	var wraps := floori((target + 1e-10) / duration) if loop else 0
+	var wraps := 0
+	if loop and target + 1e-10 >= duration:
+		target -= duration
+		# Efeitos únicos da reprodução podem estender somente o primeiro ciclo.
+		duration = preview_duration(preview_action, true)
+		var extra := floori((target + 1e-10) / duration)
+		wraps = 1 + extra
+		target -= extra * duration
 	if _event_frames.is_empty():
 		cycle += wraps
 		if wraps:
@@ -175,14 +182,14 @@ func advance(delta: float) -> void:
 		_initial_pending = false
 	else:
 		for i in wraps:
-			_cross_events(duration)
+			_cross_events(cycle_duration())
 			cycle += 1
 			_in_cycle.clear()
 			_initial_pending = true
 			elapsed = 0.0
-	target = clampf(target - wraps * duration, 0.0, duration)
+	target = clampf(target, 0.0, duration)
 	if not _event_frames.is_empty():
-		_cross_events(target)
+		_cross_events(minf(target, cycle_duration()))
 	elapsed = target
 	if not loop and elapsed + 1e-10 >= duration:
 		elapsed = duration
@@ -279,14 +286,15 @@ func _present() -> void:
 	instant_speed = 1.0
 	if _count == 0:
 		return
-	var position := elapsed * fps
+	var body_time := minf(elapsed, cycle_duration())
+	var position := body_time * fps
 	if configured:
 		for span in _spans:
-			if elapsed + 1e-10 < span.start_time:
+			if body_time + 1e-10 < span.start_time:
 				break
 			var segment := span.segment
-			var local := maxf(0.0, elapsed - span.start_time)
-			if local + 1e-10 >= span.duration and not (_ended and segment.end_frame == _count):
+			var local := maxf(0.0, body_time - span.start_time)
+			if local + 1e-10 >= span.duration and not (body_time >= cycle_duration() and segment.end_frame == _count):
 				position = segment.end_frame + (local - span.duration) * fps
 				continue
 			active_segment = segment
@@ -295,7 +303,7 @@ func _present() -> void:
 			var distance := span.distance(local, fps)
 			current_pass = mini(pass_count, floori((distance + 1e-8) / length) + 1)
 			position = segment.start_frame - 1 + distance - (current_pass - 1) * length
-			instant_speed = segment.get_speed(1.0 if _ended else span.progress(local))
+			instant_speed = segment.get_speed(1.0 if body_time >= cycle_duration() else span.progress(local))
 			break
 	position = clampf(position, 0.0, _count)
 	var index := mini(_count - 1, floori(position + 1e-8))
@@ -368,10 +376,26 @@ func set_configured(enabled: bool) -> void:
 		_locate(source_frame(), 1)
 
 
+func restart() -> void:
+	elapsed = 0.0
+	_ended = false
+	_reset_emission()
+	_sprite.play()
+	_present()
+
+
+func seek_time(seconds: float, duration: float) -> void:
+	pause()
+	_initial_pending = false
+	elapsed = clampf(seconds, 0.0, duration)
+	_ended = elapsed >= duration
+	_present()
+
+
 func play() -> void:
 	if _ended:
-		seek(1)
-		_reset_emission()
+		restart()
+		return
 	_sprite.play()
 	_present()
 
@@ -392,3 +416,151 @@ func set_loop(enabled: bool) -> void:
 
 func set_speed(speed: float) -> void:
 	_sprite.speed_scale = maxf(speed, 0.01)
+
+
+# Distância em frames percorridos, incluindo as passagens anteriores.
+# O índice interno zero corresponde ao primeiro frame de origem.
+func _distance_at(time: float) -> float:
+	var extra := 0
+	if configured:
+		for span in _spans:
+			if time < span.start_time:
+				return extra + span.segment.start_frame - 1 - (span.start_time - time) * fps
+			if time < span.start_time + span.duration:
+				return extra + span.segment.start_frame - 1 + span.distance(time - span.start_time, fps)
+			extra += (span.passes - 1) * span.segment.get_frame_count()
+	return extra + _count - (cycle_duration() - time) * fps
+
+
+func _time_at_distance(distance: float) -> float:
+	var extra := 0
+	if configured:
+		for span in _spans:
+			var local := distance - extra - span.segment.start_frame + 1
+			if local < 0:
+				return span.start_time + local / fps
+			var length := span.segment.get_frame_count()
+			if local < length * span.passes:
+				return span.time_at(local, fps)
+			extra += (span.passes - 1) * length
+	return cycle_duration() - (extra + _count - distance) / fps
+
+
+# A política escolhe o início. A duração pode atravessar a borda de um segmento.
+# A consulta é pura para que um seek não dependa do histórico de eventos.
+func effect_window(effect: AnimationEffect, project_track := false, requested_pass := 0) -> Dictionary:
+	if effect.start_frame < 1 or effect.start_frame > _count:
+		return {}
+	var cursor := _distance_at(minf(elapsed, cycle_duration()))
+	var start := effect.start_frame - 1
+	var passage := 1
+	var total := 1
+	var length := 0
+	if configured:
+		for span in _spans:
+			if effect.start_frame < span.segment.start_frame:
+				break
+			if effect.start_frame <= span.segment.end_frame:
+				length = span.segment.get_frame_count()
+				total = span.passes
+				break
+			start += (span.passes - 1) * span.segment.get_frame_count()
+	if total > 1:
+		match effect.repeat_policy:
+			AnimationEvent.RepeatPolicy.EVERY_PASS:
+				var current := 1 + floori((cursor - start + 1e-8) / length)
+				passage = total if requested_pass < 0 else clampi(requested_pass if requested_pass else current, 1, total)
+			AnimationEvent.RepeatPolicy.LAST_PASS_ONLY:
+				passage = total
+	start += (passage - 1) * length
+	var begin := _time_at_distance(start)
+	var end := cycle_duration()
+	if effect.use_seconds:
+		end = begin + effect.duration_seconds
+		if not effect.finish_independently:
+			end = minf(end, cycle_duration())
+	else:
+		end = minf(end, _time_at_distance(start + effect.duration_frames))
+	if not effect.allow_overlap and passage < total and effect.repeat_policy == AnimationEvent.RepeatPolicy.EVERY_PASS:
+		end = minf(end, _time_at_distance(start + length))
+	var eligible := effect.repeat_policy != AnimationEvent.RepeatPolicy.ONCE_PER_PLAYBACK or cycle == 1
+	var age := elapsed - begin if effect.use_seconds else (cursor - start) / fps
+	return {
+		"active": eligible and effect.enabled and elapsed + 1e-10 >= begin and elapsed + 1e-10 < end,
+		"begin": begin, "end": end, "passage": passage, "age": maxf(0.0, age), "duration": end - begin,
+		"ranges": _source_ranges(start, _distance_at(minf(end, cycle_duration()))) if project_track else []
+	}
+
+
+func active_windows(effect: AnimationEffect) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var window := effect_window(effect)
+	while window.get("active", false):
+		result.append(window)
+		if not effect.allow_overlap or window.passage == 1 or effect.repeat_policy != AnimationEvent.RepeatPolicy.EVERY_PASS:
+			break
+		# Ocorrências anteriores têm fins monotônicos. Parar na primeira já encerrada.
+		window = effect_window(effect, false, window.passage - 1)
+	return result
+
+
+func effect_end(effect: AnimationEffect, later_cycle := false) -> float:
+	if not effect.enabled or not effect.scene or not effect.use_seconds or not effect.finish_independently:
+		return 0.0
+	if effect.anchor_name and not _anchor_keys.has(effect.anchor_name):
+		return 0.0
+	if (cycle > 1 or later_cycle) and effect.repeat_policy == AnimationEvent.RepeatPolicy.ONCE_PER_PLAYBACK:
+		return 0.0
+	return effect_window(effect, false, -1).get("end", 0.0)
+
+
+func preview_duration(action: AnimationConfig, later_cycle := false) -> float:
+	var duration := cycle_duration()
+	if action:
+		for effect in action.effects:
+			if effect:
+				duration = maxf(duration, effect_end(effect, later_cycle))
+	return duration
+
+
+func effect_anchor(effect: AnimationEffect) -> AnimationConfig.AnchorPose:
+	if effect.follow:
+		return get_anchor(effect.anchor_name)
+	if not _anchor_keys.has(effect.anchor_name):
+		return null
+	return AnimationConfig.sample_anchor(_anchor_keys[effect.anchor_name], effect.start_frame)
+
+
+func playback_rate() -> float:
+	return _sprite.speed_scale if _sprite.is_playing() else 0.0
+
+
+# Projeta o intervalo expandido na régua de origem sem desenhar repetições em dobro.
+func _source_ranges(start: float, end: float) -> Array[Vector2]:
+	var ranges: Array[Vector2] = []
+	var extra := 0
+	if configured:
+		for span in _spans:
+			var length := span.segment.get_frame_count()
+			var base := span.segment.start_frame - 1
+			var first := base + extra
+			if end <= first:
+				break
+			if start < first:
+				ranges.append(Vector2(start - extra, base))
+				start = first
+			var limit := first + length * span.passes
+			if start < limit:
+				var count := minf(end, limit) - start
+				var offset := fposmod(start - first, length)
+				if count >= length:
+					ranges.append(Vector2(base, base + length))
+				else:
+					ranges.append(Vector2(base + offset, base + minf(length, offset + count)))
+					if offset + count > length:
+						ranges.append(Vector2(base, base + offset + count - length))
+				start = limit
+			extra += length * (span.passes - 1)
+	if start < end:
+		ranges.append(Vector2(start - extra, end - extra))
+	return ranges

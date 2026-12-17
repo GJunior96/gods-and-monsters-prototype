@@ -1,4 +1,3 @@
-
 extends Node2D
 class_name CharacterPreview
 
@@ -12,6 +11,9 @@ signal animation_changed(action: String, direction: String)
 
 @onready var player := CharacterAnimationPlayer.new(sprite)
 
+var _idle_sprite: AnimatedSprite2D
+var _idle_player: CharacterAnimationPlayer
+var effects := CharacterEffectPlayer.new()
 var config := CharacterAnimationConfig.new()
 var config_path := ""
 var dirty := false
@@ -33,10 +35,78 @@ func _ready() -> void:
 		load_character(character_path)
 
 func _process(delta: float) -> void:
-	player.advance(delta)
+	var action := config.get_animation(current_action)
+	player.advance(delta, action)
+	var total := player.preview_duration(action)
+	if player.elapsed > total:
+		player.seek_time(total, total)
+	_sync_idle()
+	effects.sync(self, player, action, _idle_player if not sprite.visible else null)
+	# Simulação exclusiva do Lab. O gameplay delega o movimento ao projétil.
+	for item: CharacterEffectPlayer.Instance in effects.instances.values():
+		var fx := item.effect
+		if fx.placement == AnimationEffect.Placement.TRAVELING:
+			var angle := item.launch.get_rotation() + deg_to_rad(fx.preview_angle_degrees)
+			item.root.global_position = item.launch.origin + Vector2.from_angle(angle) * fx.preview_speed * item.elapsed_seconds
+
+
+func total_duration() -> float:
+	return player.preview_duration(config.get_animation(current_action))
+
+
+func in_extension() -> bool:
+	return player.elapsed >= player.cycle_duration() and total_duration() > player.cycle_duration()
+
+
+func seek_time(seconds: float) -> void:
+	player.seek_time(seconds, total_duration())
+	_process(0.0)
+
+
+func restart() -> void:
+	effects.clear()
+	player.restart()
+	_process(0.0)
+
+
+func _clear_idle() -> void:
+	if _idle_sprite:
+		_idle_sprite.hide()
+		_idle_sprite.queue_free()
+		_idle_sprite = null
+		_idle_player = null
+	sprite.show()
+
+
+func _sync_idle() -> void:
+	var show_idle := in_extension() and current_action != "idle" and actions.has("idle")
+	if show_idle and not _idle_sprite:
+		var directions: Array = available_directions.get("idle", [])
+		if directions.is_empty():
+			return
+		var direction: String = current_direction if directions.has(current_direction) else directions[0]
+		var frames := _load_frames("idle", direction)
+		if not frames:
+			return
+		_idle_sprite = AnimatedSprite2D.new()
+		add_child(_idle_sprite)
+		move_child(_idle_sprite, sprite.get_index() + 1)
+		_idle_sprite.sprite_frames = frames
+		_idle_player = CharacterAnimationPlayer.new(_idle_sprite)
+		_idle_player.start("idle_" + direction, config.get_animation("idle"), direction)
+	if _idle_sprite:
+		_idle_sprite.visible = show_idle
+		sprite.visible = not show_idle
+		if show_idle:
+			_idle_sprite.transform = sprite.transform
+			var length := _idle_player.cycle_duration()
+			_idle_player.seek_time(fposmod(player.elapsed - player.cycle_duration(), length), length)
 
 
 func load_character(path: String) -> void:
+	_clear_idle()
+	effects.clear()
+	effects.hidden.clear()
 	clear_history()
 	character_path = path
 	_initial_ground = 0.0
@@ -125,6 +195,24 @@ func _get_png_files(path: String) -> Array[String]:
 	return result
 
 
+func _load_frames(action: String, direction: String) -> SpriteFrames:
+	var animation_id := action + "_" + direction
+	var folder := character_path.path_join(action).path_join(direction)
+	var frames := SpriteFrames.new()
+	frames.remove_animation(&"default")
+	frames.add_animation(animation_id)
+	frames.set_animation_speed(animation_id, animation_fps)
+	for filename in _get_png_files(folder):
+		var texture := load(folder.path_join(filename)) as Texture2D
+		if texture == null:
+			push_error("Character Lab: falha ao carregar " + filename)
+			return null
+		frames.add_frame(animation_id, texture)
+	if frames.get_frame_count(animation_id) == 0:
+		return null
+	return frames
+
+
 func set_animation(action: String, direction: String = "s") -> void:
 	if not actions.has(action):
 		return
@@ -143,21 +231,13 @@ func set_animation(action: String, direction: String = "s") -> void:
 	var animation_id: String = action + "_" + direction
 
 	if not sprite.sprite_frames.has_animation(animation_id):
-		var folder := character_path.path_join(action).path_join(direction)
-		var frames := SpriteFrames.new()
-		frames.remove_animation(&"default")
-		frames.add_animation(animation_id)
-		frames.set_animation_speed(animation_id, animation_fps)
-		for filename in _get_png_files(folder):
-			var texture := load(folder.path_join(filename)) as Texture2D
-			if texture == null:
-				push_error("Character Lab: falha ao carregar " + filename)
-				return
-			frames.add_frame(animation_id, texture)
-		if frames.get_frame_count(animation_id) == 0:
+		var frames := _load_frames(action, direction)
+		if not frames:
 			return
 		sprite.sprite_frames = frames
 
+	_clear_idle()
+	effects.clear()
 	current_action = action
 	current_direction = direction
 
@@ -175,12 +255,21 @@ func is_playing() -> bool:
 	return sprite.is_playing()
 
 func next_frame() -> void:
+	if total_duration() > player.cycle_duration() and player.source_frame() == get_frame_count():
+		seek_time(player.elapsed + 1.0 / player.fps if in_extension() else player.cycle_duration())
+		return
 	player.pause()
 	var count := sprite.sprite_frames.get_frame_count(sprite.animation)
 	if count > 0:
 		player.seek(player.source_frame() % count + 1)
 
 func previous_frame() -> void:
+	if in_extension():
+		if player.elapsed - player.cycle_duration() < 1.0 / player.fps:
+			player.seek(get_frame_count())
+		else:
+			seek_time(player.elapsed - 1.0 / player.fps)
+		return
 	player.pause()
 	var count := sprite.sprite_frames.get_frame_count(sprite.animation)
 	if count > 0:
@@ -268,6 +357,13 @@ func _record_event(context: Dictionary) -> void:
 func clear_history() -> void:
 	event_count = 0
 	event_history.clear()
+
+
+func replace_effects(data: Array[AnimationEffect]) -> void:
+	if config_path.is_empty():
+		return
+	_working_action().effects = data
+	dirty = true
 
 
 func replace_events(events: Array[AnimationEvent]) -> void:
