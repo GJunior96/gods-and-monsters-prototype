@@ -244,6 +244,7 @@ func _on_direction_selected(direction: String) -> void:
 
 
 func _on_play_pause_pressed() -> void:
+	%AnchorEditor.select_key(0)
 	if character_preview.is_playing():
 		character_preview.pause()
 	else:
@@ -253,12 +254,14 @@ func _on_play_pause_pressed() -> void:
 
 
 func _on_previous_frame_pressed() -> void:
+	%AnchorEditor.select_key(0)
 	character_preview.previous_frame()
 	_update_play_pause_button()
 	_update_frame_display()
 
 
 func _on_next_frame_pressed() -> void:
+	%AnchorEditor.select_key(0)
 	character_preview.next_frame()
 	_update_play_pause_button()
 	_update_frame_display()
@@ -311,6 +314,7 @@ func _update_frame_display() -> void:
 
 
 func _on_frame_slider_changed(value: float) -> void:
+	%AnchorEditor.select_key(0)
 	var total: int = character_preview.get_frame_count()
 
 	if total <= 0:
@@ -690,6 +694,8 @@ func _restore_history() -> void:
 
 func _end_pointer() -> void:
 	if _pointer_down:
+		%Timeline.drag = null
+		%Timeline.queue_redraw()
 		_pointer_down = false
 		_finish_edit()
 
@@ -709,11 +715,19 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif _pointer_down:
 			_pointer_down = false
+			var drag = %Timeline.drag
+			%Timeline.drag = null
 			%AnchorOverlay.cancel_drag()
 			%CollisionOverlay.cancel_drag()
 			if not history.pending.is_empty():
 				history.pending = ""
 				_restore_history()
+			if drag and drag.changed:
+				character_preview.seek_time(drag.initial_time)
+				if drag.was_playing:
+					character_preview.play()
+				_update_play_pause_button()
+				_update_frame_display()
 			get_viewport().set_input_as_handled()
 		elif focus in [%FxName, %EventName, %EventParameters, %AnchorName, %CollisionEditor.box_name]:
 			# Os campos de texto do Inspector podem aplicar a alteração a cada tecla.
@@ -755,6 +769,7 @@ func _shortcut_input(event: InputEvent) -> void:
 			KEY_RIGHT:
 				_on_next_frame_pressed()
 			KEY_HOME, KEY_END:
+				%AnchorEditor.select_key(0)
 				character_preview.seek_time(0.0 if event.keycode == KEY_HOME else character_preview.total_duration())
 				_update_play_pause_button()
 				_update_frame_display()

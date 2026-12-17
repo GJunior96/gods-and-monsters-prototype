@@ -441,6 +441,10 @@ func frame_at_time(seconds: float) -> int:
 	return floori(_sample_position(seconds, false))
 
 
+func elapsed_frames(begin: float, end: float) -> int:
+	return roundi(_distance_at(end) - _distance_at(begin))
+
+
 func nearest_frame_time(seconds: float) -> float:
 	if seconds >= cycle_duration() or seconds <= 0.0:
 		return seconds
@@ -733,11 +737,13 @@ func hit_intervals(box: AnimationCollision, action: AnimationConfig, later_cycle
 		var limit := INF if fx.use_seconds and fx.finish_independently else cycle_duration()
 		for i in range(count, 0, -1):
 			var occurrence := last if i == count else effect_window(fx, false, i)
-			for window in box.windows:
+			for index in box.windows.size():
+				var window := box.windows[index]
 				var begin: float = occurrence.begin + window.x
 				var end := minf(limit, occurrence.begin + window.y)
 				if end > begin:
-					result.append({"begin": begin, "end": end, "launch": occurrence.begin, "passage": occurrence.passage})
+					result.append({"begin": begin, "end": end, "launch": occurrence.begin,
+						"passage": occurrence.passage, "window_index": index, "right": end >= occurrence.begin + window.y})
 			if not fx.allow_overlap:
 				limit = occurrence.begin
 		return result
@@ -757,12 +763,14 @@ func hit_intervals(box: AnimationCollision, action: AnimationConfig, later_cycle
 
 
 func _append_hit_range(result: Array[Dictionary], box: AnimationCollision, first: int, limit: int, extra: int) -> void:
-	for window in box.windows:
+	for index in box.windows.size():
+		var window := box.windows[index]
 		var start := maxi(first, int(window.x))
 		var end := mini(limit, int(window.y))
 		if end > start:
 			result.append({"begin": _time_at_distance(start - 1 + extra),
-				"end": _time_at_distance(end - 1 + extra), "passage": 1})
+				"end": _time_at_distance(end - 1 + extra), "passage": 1, "window_index": index,
+				"left": start == int(window.x), "right": end == int(window.y)})
 
 
 func hit_ranges(interval: Dictionary) -> Array[Vector2]:

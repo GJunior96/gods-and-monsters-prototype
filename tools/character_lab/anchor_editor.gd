@@ -16,6 +16,7 @@ var _show_game := false
 var _show_editor := true
 var _game := false
 var _previous_frame := -1
+var selected_key := 0
 
 
 func _ready() -> void:
@@ -86,6 +87,7 @@ func _reload() -> void:
 
 
 func clear_selection() -> void:
+	selected_key = 0
 	overlay.cancel_drag()
 	selected = &""
 	overlay.selected = selected
@@ -100,6 +102,7 @@ func clear_selection() -> void:
 
 
 func select_anchor(id: StringName) -> void:
+	selected_key = 0
 	if not _editable or not _names.has(id):
 		return
 	anchor_selected.emit()
@@ -117,10 +120,17 @@ func select_anchor(id: StringName) -> void:
 	_reload()
 
 
+func select_key(frame: int) -> void:
+	selected_key = frame
+	_sync()
+	timeline.queue_redraw()
+
+
 func _pause_at_frame() -> void:
 	if not preview:
 		return
-	preview.player.seek(preview.player.source_frame())
+	preview.player.seek(selected_key if selected_key else preview.player.source_frame())
+	selected_key = 0
 	paused.emit()
 
 
@@ -147,7 +157,7 @@ func _process(_delta: float) -> void:
 
 func _current_key() -> AnimationAnchor:
 	for key in _keys:
-		if key.frame == preview.player.source_frame():
+		if key.frame == (selected_key if selected_key else preview.player.source_frame()):
 			return key
 	return null
 
@@ -155,11 +165,13 @@ func _current_key() -> AnimationAnchor:
 func _sync() -> void:
 	if not selected:
 		return
-	var frame := preview.player.source_frame()
-	_previous_frame = frame
-	var pose := preview.player.get_anchor(selected)
+	_previous_frame = preview.player.source_frame()
+	var frame := selected_key if selected_key else _previous_frame
+	var pose := AnimationConfig.sample_anchor(_keys, frame) if selected_key else preview.player.get_anchor(selected)
 	var keyed := _current_key() != null
 	var state := "Chave" if keyed else ("Interpolado" if pose else "Sem chave nesta direção")
+	if selected_key:
+		state = "Chave selecionada"
 	%KeyState.text = "Frame %d · %s" % [frame, state]
 	%KeyFrame.set_value_no_signal(frame)
 	%KeyFrame.editable = keyed
@@ -311,6 +323,7 @@ func _move_key(value: float) -> void:
 	var index := keys.find(current)
 	keys[index] = current.duplicate()
 	keys[index].frame = int(value)
+	selected_key = 0
 	preview.player.seek(int(value))
 	paused.emit()
 	_commit(keys)

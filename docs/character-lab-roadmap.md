@@ -317,6 +317,12 @@ Com o foco fora dos controles que tratam as teclas localmente, usar Espaço para
 
 **Verificações da 8.8.4.** Godot 4.5.1 headless, editor, inicialização e 11 cenas do Lab a 60 FPS fixos, com limite de 300 frames. Foram 591 verificações, incluindo 41 de histórico, zero falhas e saída 0. Cliques simulados em 640 × 360 confirmaram o acesso aos botões e a transição entre estados limpo e pendente. Validar interativamente operações contínuas, o foco dos campos e a edição em múltiplos slots.
 
+**8.8.5 — Edição direta na timeline.** Em Edit, arrastar um marcador de evento ou chave de anchor altera o frame de origem em todas as passagens. A seleção simples preserva o relógio. A edição pausa o preview e mostra frame, tempo efetivo, passagem e duração quando aplicável. Esc cancela e restaura a reprodução anterior. Cada arraste confirmado ocupa um passo no histórico.
+
+O centro das barras move o intervalo. As bordas ajustam segmentos e janelas de hitbox. Nos efeitos, a borda direita altera a duração na unidade configurada. Para prolongar o visual além do corpo, usar segundos e término independente. As janelas vinculadas permanecem relativas ao lançamento. Os segmentos respeitam os vizinhos e mantêm a aceleração e as repetições. A escala temporal do início do gesto orienta o arraste até soltar. Os Inspectors continuam disponíveis para ajustes precisos.
+
+**Verificações da 8.8.5.** Godot 4.5.1 headless, editor e inicialização com saída 0. As 12 cenas do Lab somaram 614 verificações, incluindo 23 de edição direta. Colisões vinculadas somaram outras 19, sem falhas. Validar manualmente as alças com zoom, as passagens de `storm_eye`, os efeitos e as janelas do Wind Burst, Esc e Undo/Redo.
+
 **Limite da etapa 8.** O mínimo jogável inclui o projétil linear do Wind Burst, acerto isolado por execução e um upgrade de velocidade. Trajetórias guiadas, ricochetes, perfuração avançada, pooling, migração geral do elenco, balanceamento e editor de projéteis ficam para o desenvolvimento futuro.
 
 ## Persistência e validação incremental
@@ -365,5 +371,5 @@ Marcar uma etapa somente após cumprir seus critérios de conclusão e registrar
     - [x] 8.8.2 Preservação do estado de reprodução e da direção nas trocas de seleção — validação manual concluída
     - [x] 8.8.3 Navegação em tempo efetivo, playhead, zoom temporal, rolagem, enquadramento e snap opcional — validação manual concluída
     - [x] 8.8.4 Undo/Redo por configuração de trabalho e atalhos locais respeitando o foco — validação manual concluída
-    - [ ] 8.8.5 Edição direta de keyframes, eventos, efeitos, janelas e segmentos na timeline
+    - [x] 8.8.5 Edição direta de keyframes, eventos, efeitos, janelas e segmentos na timeline — validação manual concluída
     - [ ] 8.8.6 Proteção contra perda de alterações, feedback e acabamento visual dos três modos

@@ -1,5 +1,8 @@
 extends Control
 
+const TimelineDrag := preload("res://tools/character_lab/timeline_drag.gd")
+var drag: TimelineDrag
+
 signal segments_changed
 signal navigated
 signal anchor_picked(anchor_name: StringName)
@@ -77,6 +80,7 @@ func _ready() -> void:
 
 
 func bind_preview(item: CharacterPreview, can_edit: bool) -> void:
+	drag = null
 	_finish_scrub()
 	preview = item
 	_count = item.get_frame_count()
@@ -243,6 +247,8 @@ func _sync() -> void:
 			player.elapsed - player.cycle_duration(), player.elapsed, preview.total_duration()]
 	if not player.timeline_error.is_empty():
 		%TimeStatus.text = player.timeline_error
+	elif drag and not drag.feedback.is_empty():
+		%TimeStatus.text = drag.feedback
 	%TimeStatus.tooltip_text = %TimeStatus.text
 	if (_effects.size() and %EffectTracks.button_pressed) or (_areas.size() and %CollisionTracks.button_pressed):
 		queue_redraw()
@@ -252,7 +258,7 @@ func _sync() -> void:
 		var scroll := %TimeScroll as ScrollContainer
 		var x := _head_x()
 		var width := scroll.size.x - (scroll.get_v_scroll_bar().size.x if scroll.get_v_scroll_bar().visible else 0.0)
-		if not _scrubbing and (x < scroll.scroll_horizontal + _gutter or x > scroll.scroll_horizontal + width):
+		if not _scrubbing and not drag and (x < scroll.scroll_horizontal + _gutter or x > scroll.scroll_horizontal + width):
 			scroll.scroll_horizontal = int(x - scroll.size.x * 0.5)
 		queue_redraw()
 
@@ -373,6 +379,8 @@ func _center_head() -> void:
 
 
 func _pixels_per_second() -> float:
+	if drag and drag.changed:
+		return drag.scale_x
 	return maxf(1, size.x - _gutter) / maxf(0.000001, _duration)
 
 
@@ -389,6 +397,8 @@ func _head_x() -> float:
 
 
 func _scrub(x: float) -> void:
+	if %AnchorEditor.selected_key:
+		%AnchorEditor.select_key(0)
 	var time := _seconds(x)
 	if %SnapTime.button_pressed:
 		time = preview.player.nearest_frame_time(time)
@@ -433,6 +443,14 @@ func _expand_tracks(expanded: bool) -> void:
 func _gui_input(event: InputEvent) -> void:
 	if _count == 0:
 		return
+	if drag and event is InputEventMouseMotion:
+		if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			drag.move(event.position.x)
+			_sync()
+			accept_event()
+		else:
+			drag = null
+		return
 	if event is InputEventMouseMotion and _scrubbing:
 		if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 			_scrub(event.position.x)
@@ -453,6 +471,7 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if event.button_index != MOUSE_BUTTON_LEFT:
 		return
+	drag = null
 	if not event.pressed:
 		if _scrubbing:
 			_finish_scrub()
@@ -474,6 +493,9 @@ func _gui_input(event: InputEvent) -> void:
 	if %CollisionTracks.button_pressed and area >= 0 and area < _areas.size():
 		if editable:
 			%CollisionEditor.pick(_areas[area], _kinds[area])
+			if not label and _kinds[area] == AnimationCollisionSet.Kind.HIT:
+				drag = TimelineDrag.new(self, event.position.x)
+				drag.hitbox(_areas[area])
 		_sync()
 		return
 	if _gutter > 0 and event.position.y >= TRACK_TOP:
@@ -483,17 +505,29 @@ func _gui_input(event: InputEvent) -> void:
 				if not matches.is_empty():
 					var index := (matches.find(selected_event) + 1) % matches.size()
 					event_picked.emit(matches[index])
+					var marker := _events[matches[index]]
+					drag = TimelineDrag.new(self, event.position.x)
+					drag.marker(marker, marker.trigger_frame, marker.repeat_policy)
 			return
 		if %EffectTracks.button_pressed and event.position.y >= _effect_top():
 			var fx_row := floori((event.position.y - _effect_top()) / KEY_ROW)
 			if fx_row < _effects.size() and editable:
 				effect_picked.emit(fx_row)
+				if not label and _effects[fx_row]:
+					drag = TimelineDrag.new(self, event.position.x)
+					drag.effect(_effects[fx_row])
 			return
 		if not %AnchorTracks.button_pressed:
 			return
 		var row := floori((event.position.y - _anchor_top()) / KEY_ROW)
 		if row < _tracks.size() and editable:
 			anchor_picked.emit(_tracks[row])
+			if not label:
+				drag = TimelineDrag.new(self, event.position.x)
+				for key in %AnchorEditor._keys:
+					drag.marker(key, key.frame)
+				if drag.original:
+					%AnchorEditor.select_key(drag.original.frame)
 		return
 	if label or time >= preview.player.cycle_duration():
 		return
@@ -501,11 +535,23 @@ func _gui_input(event: InputEvent) -> void:
 		for segment in _segments:
 			if segment and frame >= segment.start_frame and frame <= segment.end_frame:
 				_select(segment)
+				if preview.player.timeline_error.is_empty():
+					drag = TimelineDrag.new(self, event.position.x)
+					drag.segment(segment)
 				return
 		segment_picked.emit()
 		_select(null)
 		preview.seek_time(time)
 		navigated.emit()
+
+
+func _draw_handles(rect: Rect2, left: bool, right: bool) -> void:
+	if not editable or rect.size.x < 7:
+		return
+	for side in [0, 1]:
+		if (side == 0 and left) or (side == 1 and right):
+			var x := rect.position.x + 2 if side == 0 else rect.end.x - 2
+			draw_line(Vector2(x, rect.position.y + 3), Vector2(x, rect.end.y - 3), Color.WHITE, 2)
 
 
 func _draw() -> void:
@@ -536,6 +582,7 @@ func _draw() -> void:
 				draw_line(Vector2(_x(time), rect.position.y), Vector2(_x(time), rect.end.y), Color("92b5d6"))
 		if selected == segment:
 			draw_rect(rect, Color("8edaff"), false, 2.0)
+			_draw_handles(rect, true, true)
 		var repeat := "%.2f s" % segment.repeat_seconds if segment.repeat_by_duration else "%d×" % segment.repeat_count
 		var text := "%d–%d  ·  %s" % [segment.start_frame, segment.end_frame, repeat]
 		if rect.size.x > 180:
@@ -624,19 +671,25 @@ func _draw_keys() -> void:
 			var diamond := PackedVector2Array()
 			for axis in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
 				diamond.append(center + axis * 5)
-			var active := key.anchor_name == _highlight and key.frame == preview.player.source_frame()
+			var key_frame: int = %AnchorEditor.selected_key if %AnchorEditor.selected_key else preview.player.source_frame()
+			var active := key.anchor_name == _highlight and key.frame == key_frame
 			draw_colored_polygon(diamond, Color.WHITE if active else Color("ffce64"))
 
 
 func _get_tooltip(at_position: Vector2) -> String:
 	if at_position.y < %TimeScroll.scroll_vertical + RULER_HEIGHT:
 		return "Arraste para navegar · Ctrl + roda para zoom · Shift + roda para rolar"
+	var row := floori((at_position.y - _collision_top()) / KEY_ROW)
+	var hit := row >= 0 and row < _kinds.size() and _kinds[row] == AnimationCollisionSet.Kind.HIT
+	if editable and (at_position.y < TRACK_TOP or hit):
+		return "Arraste o centro para mover ou as bordas para ajustar · Esc cancela"
 	if %EffectTracks.button_pressed and at_position.y >= _effect_top():
 		var index := floori((at_position.y - _effect_top()) / KEY_ROW)
 		if index < _effects.size() and _effects[index]:
 			var fx := _effects[index]
 			var duration := "%.3f s" % fx.duration_seconds if fx.use_seconds else "%d frames" % fx.duration_frames
-			return "%s · início %d · %s" % [fx.effect_id, fx.start_frame, duration]
+			var hint := " · Arraste a borda direita para ajustar a duração" if editable else ""
+			return "%s · início %d · %s%s" % [fx.effect_id, fx.start_frame, duration, hint]
 	if not _event_row or _count == 0 or at_position.y < TRACK_TOP or at_position.y >= _anchor_top():
 		return ""
 	var names := PackedStringArray()
@@ -715,6 +768,7 @@ func _draw_effects() -> void:
 			draw_rect(rect, tint if fx.enabled else Color("474957"))
 			if i == selected_effect:
 				draw_rect(rect, Color("8cfacf"), false, 2)
+				_draw_handles(rect, false, true)
 
 
 func refresh_collisions() -> void:
@@ -758,6 +812,9 @@ func _draw_collisions() -> void:
 		var source := action if action else AnimationConfig.new()
 		for interval in preview.player.hit_intervals(box, source):
 			var x := _x(interval.begin)
-			draw_rect(Rect2(x, y + 3, maxf(2, _x(interval.end) - x), KEY_ROW - 6), color)
+			var rect := Rect2(x, y + 3, maxf(2, _x(interval.end) - x), KEY_ROW - 6)
+			draw_rect(rect, color)
+			if box == %CollisionEditor.selected and interval.window_index == %CollisionEditor.window_index:
+				_draw_handles(rect, interval.get("left", true), interval.get("right", true))
 		if preview.player.crossed_hits.has(box) and not active:
 			draw_circle(Vector2(_head_x(), y + KEY_ROW / 2), 4, Color.WHITE)
