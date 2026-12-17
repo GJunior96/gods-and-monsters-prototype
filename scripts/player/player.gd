@@ -3,6 +3,7 @@ extends CharacterBody2D
 
 @onready var equipment_manager = $EquipmentManager
 @onready var upgrade_manager = $UpgradeManager
+@onready var _body_animation := get_node_or_null("BodyAnimation") as CharacterBodyAnimation
 @onready var _hurt_box: Area2D = $HurtBox
 
 # base stats -------------------------
@@ -53,6 +54,10 @@ func _exit_tree() -> void:
 
 
 func _ready():
+	if _body_animation and not _body_animation.current_action.is_empty():
+		$Sprite2D.hide()
+		on_attack.connect(_show_attack_pose)
+
 	speed = base_speed
 	max_life = base_max_life
 	life = max_life
@@ -83,9 +88,15 @@ func _process(delta):
 		queue_redraw()
 
 
-func _physics_process(_delta):
+func _show_attack_pose() -> void:
+	_body_animation.play_pose(_body_animation.attack_pose, attack_direction)
+
+
+func _physics_process(delta: float) -> void:
 
 	handle_movement()
+	if _body_animation:
+		_body_animation.update_movement(velocity, delta)
 	handle_attack()
 	_check_contact_damage()
 

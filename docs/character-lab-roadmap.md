@@ -222,7 +222,7 @@ A ordem abaixo é a sequência de entrega. As dependências indicam quais capaci
 - Corpo e hurtbox aceitam círculo, retângulo e cápsula. O padrão do personagem pode ser substituído por animação e depois por direção, por categoria. Restaurar a herança remove a substituição local. Hitboxes começam na animação e também aceitam arco e cone.
 - A trilha Áreas usa intervalos com início inclusivo e fim exclusivo. Origem e âncora usam frames de origem a partir de 1. Efeitos usam segundos desde cada lançamento. Ao desvincular um efeito, uma janela inteiramente posterior à ação passa para o último frame, com aviso.
 - A hitbox acompanha a transformação do efeito mesmo com a visualização oculta. Para efeitos independentes em segundos, o preview cobre também o fim da última janela. O WindBlast V5 mantém geometria própria. O compartilhamento opcional de `ShapeData` atende a arcos e cones com cena visual de raiz `Polygon2D`.
-- Validação no Godot 4.5.1 com `--headless --path .`, editor (`--editor --quit`), inicialização (`--quit-after 120`) e nove cenas de testes do Character Lab (`--fixed-fps 60 --quit-after 300`). Foram 404 verificações, incluindo 37 de colisões, zero falhas e saída 0. Capturas de Edit e Game Preview conferidas com Shogar e WindBlast V5. Pendente validação interativa dos controles e alinhamento em diferentes direções e níveis de zoom.
+- Validação no Godot 4.5.1 com `--headless --path .`, editor (`--editor --quit`), inicialização (`--quit-after 120`) e nove cenas de testes do Character Lab (`--fixed-fps 60 --quit-after 300`). Foram 404 verificações, incluindo 37 de colisões, zero falhas e saída 0. Capturas de Edit e Game Preview conferidas com Shogar e WindBlast V5.
 
 ### 8. `feat/character-lab-integration`
 
@@ -235,6 +235,27 @@ A ordem abaixo é a sequência de entrega. As dependências indicam quais capaci
 - Aplicar modificadores e upgrades aos valores efetivos de movimento, preservando os Resources originais. Validar com WindBlast V5 que um aumento de velocidade altera a trajetória sem acelerar a animação interna do vento nem alterar sua duração, salvo configuração explícita.
 - Ataques legados continuam funcionais. Ataques vinculados seguem a timeline sem um segundo relógio concorrente. A seleção da pose corporal preserva a execução simultânea e os cooldowns independentes.
 - O combate mantém isolamento de alvos, políticas de acerto e modificadores, inclusive com geometria compartilhada. A integração é validada em gameplay interativo.
+
+#### Plano aprovado de integração
+
+Manter as oito subetapas na mesma branch, com commits separados. Validar cada entrega antes de iniciar a próxima. Preservar a portabilidade do Lab e as responsabilidades de `AttackPattern`, `HitPolicy`, `EquipmentManager` e `UpgradeManager`. Não adicionar gerenciadores globais.
+
+| Subetapa | Depende de | Entrega e critério de validação |
+|---|---|---|
+| 8.1 Reprodução compartilhada | 1–7 | Usar o mesmo carregador direcional sob demanda, Resources e relógio do Lab. Conferir chão, escala, FPS, frames, aceleração, repetições e transições de idle, caminhada e pose de ataque. A apresentação deve servir ao protagonista, inimigos e deuses. A cena escolhe o personagem. |
+| 8.2 Execuções independentes | 8.1 | Vincular opcionalmente `AttackData` à ação. Cada execução avalia sua timeline, âncoras e eventos mesmo sem prioridade corporal. Validar simultaneidade, identidade estável por arma, cooldowns independentes e caminho legado. |
+| 8.3 Continuidade visual | 8.2 | Reutilizar `CharacterEffectPlayer` com Attached, Detached e vínculo de Traveling ao movimento externo. Verificar transições, sobreposição, políticas de repetição e liberação por instância. |
+| 8.4 Movimento e projétil linear | 8.3 | Renomear `preview_speed` e `preview_angle_degrees` ao promover os parâmetros a dados compartilhados, mantendo a leitura dos Resources antigos. Validar pose de lançamento, trajetória única, alcance e tempos independentes. Padrões indisponíveis continuam sem consumir cooldown ou emitir ataque. |
+| 8.5 Colisões físicas | 8.1, 8.2, 8.4 | Aplicar corpo, hurtbox e hitboxes com herança, formas compartilhadas ou próprias, vínculos e fallback legado. Preservar máscaras, histórico de alvos por execução e políticas de acerto. Testar janelas atravessadas e trajetórias rápidas entre passos físicos. |
+| 8.6 Modificadores e upgrades | 8.4, 8.5 | Compor valores efetivos sem alterar os originais ou execuções iniciadas. Testar ataques adicionais elegíveis, modificadores globais e locais, reconstrução sem acúmulo e preservação de cooldowns. |
+| 8.7 Wind Burst completo | 8.1–8.6 | Reaproveitar as configurações disponíveis do WindBlast V5 de Shogar. Validar lançamento, hitbox móvel, impacto, retorno a idle, upgrade de velocidade, múltiplas rajadas e Slash simultâneo nas oito direções. Preservar `storm_eye`. |
+| 8.8 Acabamento do Lab | 8.7 | Conferir os três modos com os mockups, revisar hierarquia, espaçamento, redimensionamento, Inspector, trilhas, vínculos e avisos de configuração. Preservar resolução independente e controles funcionais. |
+
+**Validação temporária da 8.1.** Em `main.tscn`, o nó opcional `Player/BodyAnimation` seleciona Shogar. A pose `storm_eye` acompanha o sinal de ataque para validar a reprodução corporal. O Slash mantém seus próprios tempos e efeitos. Sem apresentação configurada ou sem sprites, o jogador mantém o visual anterior. O Lab e o gameplay usam a mesma convenção de frames de origem a partir de 1 e índices internos a partir de 0.
+
+**Verificações da 8.1.** Godot 4.5.1 com `--headless --path .`, editor (`--editor --quit`) e inicialização (`--quit-after 120`). As dez cenas do Lab, execução e direção de ataques e inicialização dos atributos do jogador somaram 765 verificações, zero falhas e saída 0. Com `--fixed-fps 60`, usar `--quit-after 300` nas cenas de teste e 900 para direção de ataques, que excedeu o limite inicial. A comparação com Shogar incluiu textura, frame, progresso e passagem em cinco instantes nas oito direções. Capturas da cena principal conferidas em 640 × 360. Validar interativamente as transições e a fluidez antes de avançar.
+
+**Limite da etapa 8.** O mínimo jogável inclui o projétil linear do Wind Burst, acerto isolado por execução e um upgrade de velocidade. Trajetórias guiadas, ricochetes, perfuração avançada, pooling, migração geral do elenco, balanceamento e editor de projéteis ficam para o desenvolvimento futuro.
 
 ## Persistência e validação incremental
 
@@ -262,11 +283,19 @@ A ordem abaixo é a sequência de entrega. As dependências indicam quais capaci
 Marcar uma etapa somente após cumprir seus critérios de conclusão e registrar as validações aplicáveis.
 
 - [x] Levantamento arquitetural, escopo e roadmap aprovados
-- [ ] 1. Fundação e reprodução compartilhada
-- [ ] 2. Comparação e Game Preview — implementação e regressões concluídas, validação manual pendente
-- [ ] 3. Timeline — implementação e regressões concluídas, validação manual pendente
-- [ ] 4. Âncoras direcionais — implementação e regressões concluídas, validação manual pendente
-- [ ] 5. Eventos sincronizados — implementação e regressões concluídas, validação manual pendente
+- [x] 1. Fundação e reprodução compartilhada
+- [x] 2. Comparação e Game Preview
+- [x] 3. Timeline
+- [x] 4. Âncoras direcionais
+- [x] 5. Eventos sincronizados
 - [x] 6. Efeitos, partículas e continuidade após a ação (6.1) — implementação e regressões concluídas, validação prática com WindBlast V5 de Shogar
-- [ ] 7. Colisões e janelas de ativação — implementação e regressões concluídas, validação manual pendente
+- [x] 7. Colisões e janelas de ativação
 - [ ] 8. Integração com gameplay
+  - [ ] 8.1 Reprodução compartilhada — validação interativa pendente
+  - [ ] 8.2 Execuções independentes
+  - [ ] 8.3 Continuidade visual
+  - [ ] 8.4 Movimento e projétil linear
+  - [ ] 8.5 Colisões físicas
+  - [ ] 8.6 Modificadores e upgrades
+  - [ ] 8.7 Wind Burst completo
+  - [ ] 8.8 Acabamento do Lab

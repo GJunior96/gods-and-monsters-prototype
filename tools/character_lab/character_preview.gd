@@ -5,7 +5,7 @@ signal animations_loaded
 signal animation_changed(action: String, direction: String)
 
 @export_dir var character_path: String = "res://assets/characters/shogar"
-@export_range(1.0, 120.0, 1.0) var animation_fps: float = 24.0
+@export_range(1.0, 120.0, 1.0) var animation_fps: float = CharacterFrames.DEFAULT_FPS
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 
@@ -22,7 +22,7 @@ const HISTORY_LIMIT := 100
 var event_history: Array[Dictionary] = []
 var event_count := 0
 
-const DIRECTIONS := ["s", "se", "e", "ne", "n", "nw", "w", "sw"]
+const DIRECTIONS := CharacterFrames.DIRECTIONS
 
 var actions: Array[String] = []
 var available_directions: Dictionary = {}
@@ -163,7 +163,7 @@ func load_character(path: String) -> void:
 	clear_history()
 	character_path = path
 	_initial_ground = 0.0
-	config_path = path.path_join("config").path_join(path.get_file() + "_animations.tres")
+	config_path = CharacterFrames.config_path(path)
 	_load_config()
 	sprite.stop()
 	actions.clear()
@@ -171,99 +171,25 @@ func load_character(path: String) -> void:
 	current_action = ""
 
 	sprite.sprite_frames = SpriteFrames.new()
-	var root := DirAccess.open(character_path)
-
-	if root == null:
-		push_error("Character Lab: pasta não encontrada: " + character_path)
-		return
-
-	root.list_dir_begin()
-
-	var action_name := root.get_next()
-
-	while action_name != "":
-		if root.current_is_dir() and not action_name.begins_with("."):
-			_discover_action(action_name)
-
-		action_name = root.get_next()
-
-	root.list_dir_end()
-
+	available_directions = CharacterFrames.discover(character_path)
+	actions.assign(available_directions.keys())
 	actions.sort()
 
 	if not actions.is_empty():
 		var first_action := "idle" if actions.has("idle") else actions[0]
 		set_animation(first_action, "s")
 		if not is_finite(config.ground_y) and get_frame_count() > 0:
-			var texture := sprite.sprite_frames.get_frame_texture(sprite.animation, 0)
-			var image := texture.get_image()
-			if image != null and not image.is_empty():
-				var bounds := image.get_used_rect()
-				if bounds.has_area():
-					_initial_ground = bounds.end.y - image.get_height() * 0.5
+			_initial_ground = CharacterFrames.ground_offset(sprite)
 		_apply_ground()
 
 	animations_loaded.emit()
 
-func _discover_action(action_name: String) -> void:
-	var action_path := character_path.path_join(action_name)
-	var directions_found: Array[String] = []
-
-	for direction in DIRECTIONS:
-		var direction_path := action_path.path_join(direction)
-
-		if not DirAccess.dir_exists_absolute(direction_path):
-			continue
-
-		for filename in DirAccess.get_files_at(direction_path):
-			if filename.get_extension().to_lower() == "png":
-				directions_found.append(direction)
-				break
-
-	if not directions_found.is_empty():
-		actions.append(action_name)
-		available_directions[action_name] = directions_found
-
 func _get_png_files(path: String) -> Array[String]:
-	var result: Array[String] = []
-	var directory := DirAccess.open(path)
-
-	if directory == null:
-		return result
-
-	directory.list_dir_begin()
-
-	var filename := directory.get_next()
-
-	while filename != "":
-		if not directory.current_is_dir():
-			if filename.get_extension().to_lower() == "png":
-				result.append(filename)
-
-		filename = directory.get_next()
-
-	directory.list_dir_end()
-	result.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
-
-	return result
+	return CharacterFrames.png_files(path)
 
 
 func _load_frames(action: String, direction: String) -> SpriteFrames:
-	var animation_id := action + "_" + direction
-	var folder := character_path.path_join(action).path_join(direction)
-	var frames := SpriteFrames.new()
-	frames.remove_animation(&"default")
-	frames.add_animation(animation_id)
-	frames.set_animation_speed(animation_id, animation_fps)
-	for filename in _get_png_files(folder):
-		var texture := load(folder.path_join(filename)) as Texture2D
-		if texture == null:
-			push_error("Character Lab: falha ao carregar " + filename)
-			return null
-		frames.add_frame(animation_id, texture)
-	if frames.get_frame_count(animation_id) == 0:
-		return null
-	return frames
+	return CharacterFrames.load_frames(character_path, action, direction, animation_fps)
 
 
 func set_animation(action: String, direction: String = "s") -> void:

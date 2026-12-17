@@ -40,9 +40,7 @@ enum Mode { EDIT, COMPARE, GAME }
 @onready var previews: Array[CharacterPreview] = [character_preview]
 var mode := Mode.EDIT
 
-const DIRECTIONS: Array[String] = [
-	"s", "se", "e", "ne", "n", "nw", "w", "sw"
-]
+const DIRECTIONS := CharacterFrames.DIRECTIONS
 
 var character_paths: Array[String] = []
 
