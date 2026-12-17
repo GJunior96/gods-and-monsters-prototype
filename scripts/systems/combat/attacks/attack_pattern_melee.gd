@@ -2,7 +2,13 @@ class_name MeleeAttack
 extends AttackPattern
 
 
+func start_linked(actor: Node2D, attack: AttackData) -> AttackExecution:
+	return AttackExecution.launch(actor, attack, actor.attack_direction)
+
+
 func execute(_equipment, player, attack: AttackData):
+	if attack.animation_action:
+		return start_linked(player, attack)
 	var attack_instance = attack.attack_scene.instantiate()
 	var forward = player.attack_direction.normalized()
 

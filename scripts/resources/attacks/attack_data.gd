@@ -25,3 +25,10 @@ extends Resource
 @export var split_angle: float = 0.0
 
 @export var swing_angle: float = 90.0
+
+
+@export_group("Animation")
+## Vazio preserva a cena, a duração e a janela legadas.
+@export var animation_action: StringName
+## Maior valor escolhe a pose. Empates preservam a execução mais antiga.
+@export var pose_priority := 0

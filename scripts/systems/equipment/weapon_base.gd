@@ -1,6 +1,8 @@
 class_name WeaponBase
 extends EquipmentBase
 
+signal execution_started(execution: AttackExecution)
+
 const USEC_PER_SECOND := 1_000_000
 
 @export var auto_aim := true
@@ -79,11 +81,24 @@ func try_attack() -> void:
 	player.update_target()
 	_update_pose()
 
+	var fired := false
 	for attack: AttackData in ready_attacks:
-		_attack_last_times[attack.attack_id] = _clock_usec
-		attack.pattern.execute(self, player, attack)
+		if attack.animation_action:
+			var execution := attack.pattern.start_linked(player, attack)
+			if not execution:
+				if not _reported_unavailable.has(attack.attack_id):
+					_reported_unavailable[attack.attack_id] = true
+					GlobalLogger.log("Vínculo indisponível: %s / %s" % [attack.attack_id, attack.animation_action], GlobalLogger.LogLevel.WARN)
+				continue
+			_attack_last_times[attack.attack_id] = _clock_usec
+			execution_started.emit(execution)
+		else:
+			_attack_last_times[attack.attack_id] = _clock_usec
+			attack.pattern.execute(self, player, attack)
+		fired = true
 
-	player.on_attack.emit()
+	if fired:
+		player.on_attack.emit()
 
 
 func _invalidate_runtime_data() -> void:

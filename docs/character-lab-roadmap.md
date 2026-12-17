@@ -255,6 +255,14 @@ Manter as oito subetapas na mesma branch, com commits separados. Validar cada en
 
 **Verificações da 8.1.** Godot 4.5.1 com `--headless --path .`, editor (`--editor --quit`) e inicialização (`--quit-after 120`). As dez cenas do Lab, execução e direção de ataques e inicialização dos atributos do jogador somaram 765 verificações, zero falhas e saída 0. Com `--fixed-fps 60`, usar `--quit-after 300` nas cenas de teste e 900 para direção de ataques, que excedeu o limite inicial. A comparação com Shogar incluiu textura, frame, progresso e passagem em cinco instantes nas oito direções. Capturas da cena principal conferidas em 640 × 360. Validação manual concluída pelo desenvolvedor.
 
+**Execuções da 8.2.** Em `AttackData`, deixar `animation_action` vazio mantém a execução legada. Com um vínculo válido, `MeleeAttack` inicia uma `AttackExecution` por disparo, com direção capturada e um `CharacterAnimationPlayer` independente do sprite. Cada execução completa um ciclo com todas as passagens configuradas. O maior `pose_priority` escolhe a apresentação e o empate favorece a execução mais antiga. As demais continuam avaliando tempo, âncoras e eventos. O corpo volta a exibir a execução sobrevivente no frame corrente.
+
+Um vínculo indisponível não consome cooldown nem conta como disparo. A arma expõe `execution_started` para acompanhar o relógio de cada execução. O caminho vinculado ainda é temporal. Não instancia a cena legada de dano. Efeitos e hitboxes vinculados entram nas subetapas 8.3 e 8.5. A espada original permanece sem vínculo.
+
+**Verificações da 8.2.** Godot 4.5.1 com `--headless --path .`, editor (`--editor --quit`), inicialização (`--quit-after 120`) e 24 cenas relacionadas (`--fixed-fps 60 --quit-after 900`). Foram 1.015 verificações, incluindo 33 do novo teste, zero falhas e saída 0. Os avisos de vínculo ausente são esperados nos casos negativos.
+
+Para validação interativa, executar `res://tests/combat/test_linked_attacks.tscn -- manual` com os assets de Shogar. A cena usa cópias em memória. Conferir o Slash legado, a pose curta de `wind_blast`, o evento de `storm_eye` no frame 3 enquanto oculto e a retomada dessa ação até voltar à locomoção. A sequência foi verificada em modo headless e validada manualmente pelo desenvolvedor.
+
 **Limite da etapa 8.** O mínimo jogável inclui o projétil linear do Wind Burst, acerto isolado por execução e um upgrade de velocidade. Trajetórias guiadas, ricochetes, perfuração avançada, pooling, migração geral do elenco, balanceamento e editor de projéteis ficam para o desenvolvimento futuro.
 
 ## Persistência e validação incremental
@@ -292,7 +300,7 @@ Marcar uma etapa somente após cumprir seus critérios de conclusão e registrar
 - [x] 7. Colisões e janelas de ativação
 - [ ] 8. Integração com gameplay
   - [x] 8.1 Reprodução compartilhada
-  - [ ] 8.2 Execuções independentes
+  - [x] 8.2 Execuções independentes
   - [ ] 8.3 Continuidade visual
   - [ ] 8.4 Movimento e projétil linear
   - [ ] 8.5 Colisões físicas

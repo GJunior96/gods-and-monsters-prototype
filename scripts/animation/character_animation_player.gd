@@ -75,6 +75,10 @@ var _played: Dictionary = {}
 var _in_cycle: Dictionary = {}
 var _initial_pending := true
 
+var frame_progress := 0.0
+var _frame_index := 0
+var _playing := false
+var _speed := 1.0
 var _sprite: AnimatedSprite2D
 var _spans: Array[Span] = []
 var _config: AnimationConfig
@@ -85,22 +89,35 @@ var _anchor_keys: Dictionary = {}
 var _source_position := 1.0
 
 
-func _init(sprite: AnimatedSprite2D) -> void:
+func _init(sprite: AnimatedSprite2D = null) -> void:
 	_sprite = sprite
-	_sprite.process_mode = Node.PROCESS_MODE_DISABLED
+	if _sprite:
+		_sprite.process_mode = Node.PROCESS_MODE_DISABLED
 
 
 func start(animation: StringName, config: AnimationConfig = null, direction: String = "s") -> void:
 	_sprite.play(animation)
-	_count = _sprite.sprite_frames.get_frame_count(animation)
+	fps = config.base_fps if config else _sprite.sprite_frames.get_animation_speed(animation)
+	loop = config.loop if config else _sprite.sprite_frames.get_animation_loop(animation)
+	_begin(_sprite.sprite_frames.get_frame_count(animation), config, direction)
+
+
+# Execução sem apresentação. Uma ação de ataque percorre todas as passagens uma vez.
+func start_timeline(count: int, config: AnimationConfig, direction: String) -> void:
+	fps = config.base_fps
+	loop = false
+	_begin(count, config, direction)
+
+
+func _begin(count: int, config: AnimationConfig, direction: String) -> void:
+	_count = count
+	_playing = true
 	_direction = direction
 	_reset_emission()
 	refresh_events(config)
 	refresh_anchors(config)
 	_ended = false
 	elapsed = 0.0
-	fps = config.base_fps if config else _sprite.sprite_frames.get_animation_speed(animation)
-	loop = config.loop if config else _sprite.sprite_frames.get_animation_loop(animation)
 	_rebuild()
 	_present()
 
@@ -165,10 +182,11 @@ func _reset_emission() -> void:
 
 
 func advance(delta: float, preview_action: AnimationConfig = null) -> void:
-	if not _sprite.is_playing() or _count == 0 or delta <= 0.0:
+	var rate := playback_rate()
+	if rate <= 0.0 or _count == 0 or delta <= 0.0:
 		return
 	var duration := preview_duration(preview_action)
-	var target := elapsed + delta * _sprite.speed_scale
+	var target := elapsed + delta * rate
 	var wraps := 0
 	if loop and target + 1e-10 >= duration:
 		target -= duration
@@ -198,7 +216,7 @@ func advance(delta: float, preview_action: AnimationConfig = null) -> void:
 		elapsed = duration
 		_ended = true
 		_present()
-		_sprite.pause()
+		pause()
 		finished.emit()
 		return
 	_present()
@@ -274,12 +292,15 @@ func _emit_frame(frame: int, time: float, segment: int, passage: int, total: int
 				if _played.has(id):
 					continue
 				_played[id] = true
-		event_triggered.emit({
+		var context := {
 			"event_name": id, "event_type": event.event_type, "action": _config.action_name,
 			"direction": _direction, "frame": frame, "segment": segment,
 			"passage": passage, "pass_count": total, "cycle": cycle, "time": time,
 			"parameters": event.parameters.duplicate(true)
-		})
+		}
+		if event.anchor_name and _anchor_keys.has(event.anchor_name):
+			context["anchor_pose"] = AnimationConfig.sample_anchor(_anchor_keys[event.anchor_name], frame)
+		event_triggered.emit(context)
 
 
 func _present() -> void:
@@ -314,11 +335,22 @@ func _present() -> void:
 	# Antes de repetir, não interpolar para fora do trecho em execução.
 	if active_segment and current_pass < pass_count:
 		_source_position = minf(_source_position, active_segment.end_frame)
-	_sprite.set_frame_and_progress(index, clampf(position - index, 0.0, 1.0))
+	_frame_index = index
+	frame_progress = clampf(position - index, 0.0, 1.0)
+	if _sprite:
+		_sprite.set_frame_and_progress(index, frame_progress)
 
 
 func source_frame() -> int:
-	return _sprite.frame + 1
+	return _frame_index + 1
+
+
+func direction() -> String:
+	return _direction
+
+
+func action_config() -> AnimationConfig:
+	return _config
 
 
 func refresh_anchors(config: AnimationConfig) -> void:
@@ -388,7 +420,9 @@ func restart() -> void:
 	elapsed = 0.0
 	_ended = false
 	_reset_emission()
-	_sprite.play()
+	_playing = true
+	if _sprite:
+		_sprite.play()
 	_present()
 
 
@@ -405,12 +439,16 @@ func play() -> void:
 	if _ended:
 		restart()
 		return
-	_sprite.play()
+	_playing = true
+	if _sprite:
+		_sprite.play()
 	_present()
 
 
 func pause() -> void:
-	_sprite.pause()
+	_playing = false
+	if _sprite:
+		_sprite.pause()
 
 
 func set_fps(value: float) -> void:
@@ -424,7 +462,9 @@ func set_loop(enabled: bool) -> void:
 
 
 func set_speed(speed: float) -> void:
-	_sprite.speed_scale = maxf(speed, 0.01)
+	_speed = maxf(speed, 0.01)
+	if _sprite:
+		_sprite.speed_scale = _speed
 
 
 # Distância em frames percorridos, incluindo as passagens anteriores.
@@ -551,6 +591,8 @@ func effect_anchor(effect: AnimationEffect) -> AnimationConfig.AnchorPose:
 
 
 func playback_rate() -> float:
+	if not _sprite:
+		return _speed if _playing else 0.0
 	return _sprite.speed_scale if _sprite.is_playing() else 0.0
 
 
