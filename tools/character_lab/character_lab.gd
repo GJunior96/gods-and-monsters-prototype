@@ -39,6 +39,7 @@ enum Mode { EDIT, COMPARE, GAME }
 @onready var guides = %Guides
 @onready var previews: Array[CharacterPreview] = [character_preview]
 var mode := Mode.EDIT
+var _pointer_down := false
 
 const DirectionGrid := preload("res://tools/character_lab/direction_grid.gd")
 
@@ -72,6 +73,9 @@ func _process(_delta: float) -> void:
 
 
 func _connect_signals() -> void:
+	get_window().focus_exited.connect(_end_pointer)
+	%UndoEdit.pressed.connect(_step_history.bind(false))
+	%RedoEdit.pressed.connect(_step_history.bind(true))
 	%CollisionEditor.changed.connect(_on_effects_changed)
 	%CollisionEditor.paused.connect(_update_play_pause_button)
 	%EffectEditor.effects_changed.connect(_on_effects_changed)
@@ -269,6 +273,8 @@ func _update_play_pause_button() -> void:
 
 
 func _update_frame_controls() -> void:
+	_ensure_history()
+	_update_history_buttons()
 	%Timeline.bind_preview(character_preview, mode == Mode.EDIT)
 	%AnchorEditor.bind_preview(character_preview, mode == Mode.EDIT, mode == Mode.GAME)
 	%EventEditor.bind_preview(character_preview, mode == Mode.EDIT)
@@ -346,6 +352,7 @@ func _on_fps_changed(_value: float) -> void:
 
 func _edit_settings() -> void:
 	character_preview.edit_settings(fps_input.value, loop_checkbox.button_pressed)
+	_record_edit("Animação")
 	_share_changes()
 	_update_save_controls()
 
@@ -358,6 +365,7 @@ func _apply_playback_settings() -> void:
 
 
 func _update_save_controls() -> void:
+	_update_history_buttons()
 	var pending := character_preview.dirty
 	%RemoveSlot.disabled = pending or previews.size() < 2
 	save_button.disabled = not pending
@@ -375,7 +383,10 @@ func _save() -> void:
 	if %EventInspector.visible and not %EventWarning.text.is_empty():
 		status.text = "Corrija o evento antes de salvar."
 		return
+	_finish_edit()
 	var result := character_preview.save_changes()
+	if result == OK:
+		character_preview.edit_history.mark_saved()
 	_share_changes()
 	_update_save_controls()
 	status.text = "Configuração salva." if result == OK else error_string(result)
@@ -383,6 +394,7 @@ func _save() -> void:
 
 func _discard() -> void:
 	character_preview.discard_changes()
+	_ensure_history()
 	_share_changes(true)
 	_refresh_slots()
 	_apply_playback_settings()
@@ -438,6 +450,7 @@ func _update_bottom_panel() -> void:
 
 
 func _on_events_changed() -> void:
+	_record_edit("Eventos")
 	_share_changes()
 	for item in previews:
 		if item != character_preview and item.config == character_preview.config:
@@ -448,12 +461,14 @@ func _on_events_changed() -> void:
 
 func _on_effects_changed() -> void:
 	%Timeline.refresh_collisions()
+	_record_edit("Efeitos e colisões")
 	_share_changes()
 	_update_save_controls()
 
 
 func _on_anchors_changed() -> void:
 	%EffectEditor.bind_preview(character_preview, mode == Mode.EDIT)
+	_record_edit("Âncoras")
 	_share_changes()
 	for item in previews:
 		if item != character_preview and item.config == character_preview.config:
@@ -470,6 +485,7 @@ func _fit_playback_bar() -> void:
 
 
 func _on_segments_changed() -> void:
+	_record_edit("Segmentos")
 	_share_changes(false, true)
 	_update_save_controls()
 	_update_play_pause_button()
@@ -567,6 +583,7 @@ func _move_slot(value: float) -> void:
 
 func _set_ground(value: float) -> void:
 	character_preview.edit_ground(value)
+	_record_edit("Chão")
 	_share_changes()
 	_update_save_controls()
 
@@ -574,6 +591,7 @@ func _set_ground(value: float) -> void:
 func _adopt_working_copy() -> void:
 	for other in previews:
 		if other != character_preview and other.character_path == character_preview.character_path:
+			character_preview.edit_history = other.edit_history
 			character_preview.config = other.config
 			character_preview.dirty = other.dirty
 			character_preview.sprite.position.y = -other.config.ground_y
@@ -585,6 +603,7 @@ func _share_changes(restore: bool = false, segments_changed: bool = false) -> vo
 	for item in previews:
 		if item == character_preview or item.character_path != character_preview.character_path:
 			continue
+		item.edit_history = character_preview.edit_history
 		item.config = character_preview.config
 		item.dirty = character_preview.dirty
 		item.sprite.position.y = -item.config.ground_y
@@ -592,3 +611,155 @@ func _share_changes(restore: bool = false, segments_changed: bool = false) -> vo
 			item.player.update_timeline(item.config.get_animation(item.current_action))
 		if restore:
 			item.restore_action_settings()
+
+
+func _ensure_history() -> void:
+	if not character_preview.edit_history:
+		character_preview.edit_history = CharacterPreview.EditHistory.new(character_preview.config)
+
+
+func _record_edit(label: String) -> void:
+	if not character_preview.dirty:
+		return
+	var history := character_preview.edit_history
+	history.pending = label
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus is LineEdit or focus is TextEdit:
+		if not focus.focus_exited.is_connected(_finish_edit):
+			focus.focus_exited.connect(_finish_edit, CONNECT_ONE_SHOT)
+	elif not _pointer_down:
+		_finish_edit()
+
+
+func _finish_edit() -> void:
+	if character_preview and character_preview.edit_history and not character_preview.edit_history.pending.is_empty():
+		character_preview.edit_history.commit(character_preview.config)
+		_update_history_buttons()
+
+
+func _update_history_buttons() -> void:
+	var history := character_preview.edit_history
+	%UndoEdit.disabled = not history or (history.pending.is_empty() and not history.stack.has_undo())
+	%RedoEdit.disabled = not history or not history.pending.is_empty() or not history.stack.has_redo()
+
+
+func _step_history(redo: bool) -> void:
+	_finish_edit()
+	var history := character_preview.edit_history
+	var moved := history.stack.redo() if redo else history.stack.undo()
+	if moved:
+		_restore_history()
+
+
+func _restore_history() -> void:
+	var history := character_preview.edit_history
+	var version := history.working_copy()
+	var anchor: StringName = %AnchorEditor.selected
+	var event_index: int = %EventEditor.selected
+	var effect_index: int = %EffectEditor.selected
+	var box: AnimationCollision = %CollisionEditor.selected
+	var segment_index: int = %Timeline._segments.find(%Timeline.selected)
+	var old_action := character_preview.config.get_animation(character_preview.current_action)
+	for item in previews:
+		if item.edit_history == history:
+			item.restore_version(version, mode == Mode.EDIT and item == character_preview)
+	_refresh_slots()
+	_apply_playback_settings()
+	_update_frame_controls()
+	_update_play_pause_button()
+	if mode != Mode.EDIT:
+		return
+	var action := version.get_animation(character_preview.current_action)
+	if anchor:
+		%AnchorEditor.select_anchor(anchor)
+	elif box:
+		var group: AnimationCollisionSet = %CollisionEditor.group()
+		if group:
+			for candidate in group.shapes:
+				if candidate.id == box.id:
+					%CollisionEditor.pick(candidate, group.kind)
+					break
+	elif action and old_action:
+		if event_index >= 0 and action.events.size() == old_action.events.size():
+			%EventEditor.select_event(event_index)
+		elif effect_index >= 0 and action.effects.size() == old_action.effects.size():
+			%EffectEditor.select_effect(effect_index)
+		elif segment_index >= 0 and action.segments.size() == old_action.segments.size():
+			%Timeline._select(action.segments[segment_index])
+
+
+func _end_pointer() -> void:
+	if _pointer_down:
+		_pointer_down = false
+		_finish_edit()
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_finish_edit()
+			_pointer_down = true
+		else:
+			_end_pointer()
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		var focus := get_viewport().gui_get_focus_owner()
+		var history := character_preview.edit_history
+		if %Timeline.cancel_scrub():
+			_pointer_down = false
+			get_viewport().set_input_as_handled()
+		elif _pointer_down:
+			_pointer_down = false
+			%AnchorOverlay.cancel_drag()
+			%CollisionOverlay.cancel_drag()
+			if not history.pending.is_empty():
+				history.pending = ""
+				_restore_history()
+			get_viewport().set_input_as_handled()
+		elif focus in [%FxName, %EventName, %EventParameters, %AnchorName, %CollisionEditor.box_name]:
+			# Os campos de texto do Inspector podem aplicar a alteração a cada tecla.
+			history.pending = ""
+			focus.release_focus()
+			_restore_history()
+			get_viewport().set_input_as_handled()
+
+
+# A GUI recebe a tecla antes do Lab. Não disputar edição local com campos e listas.
+func _shortcut_input(event: InputEvent) -> void:
+	if not event is InputEventKey or not event.pressed or event.alt_pressed or event.meta_pressed:
+		return
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus is LineEdit or focus is TextEdit or focus is SpinBox or focus is ItemList or focus is Slider:
+		return
+	if _pointer_down or %Timeline._scrubbing:
+		return
+	if event.ctrl_pressed:
+		if event.echo:
+			return
+		match event.keycode:
+			KEY_Z:
+				_step_history(event.shift_pressed)
+			KEY_Y:
+				_step_history(true)
+			KEY_S:
+				if not save_button.disabled:
+					_save()
+			_:
+				return
+	elif not event.shift_pressed and character_preview.get_frame_count() > 0:
+		match event.keycode:
+			KEY_SPACE:
+				if not event.echo:
+					_on_play_pause_pressed()
+			KEY_LEFT:
+				_on_previous_frame_pressed()
+			KEY_RIGHT:
+				_on_next_frame_pressed()
+			KEY_HOME, KEY_END:
+				character_preview.seek_time(0.0 if event.keycode == KEY_HOME else character_preview.total_duration())
+				_update_play_pause_button()
+				_update_frame_display()
+			_:
+				return
+	else:
+		return
+	get_viewport().set_input_as_handled()

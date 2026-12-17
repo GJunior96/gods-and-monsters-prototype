@@ -36,6 +36,7 @@ var _duration := 0.0
 var _last_time := -1.0
 var _zoom := 1.0
 var _scrubbing := false
+var _scrub_start := 0.0
 var _resume := false
 var _segments: Array[AnimationSegment] = []
 var _updating := false
@@ -396,6 +397,15 @@ func _scrub(x: float) -> void:
 	_sync()
 
 
+func cancel_scrub() -> bool:
+	if not _scrubbing:
+		return false
+	preview.seek_time(_scrub_start)
+	_finish_scrub()
+	_sync()
+	return true
+
+
 func _finish_scrub() -> void:
 	if not _scrubbing:
 		return
@@ -453,6 +463,7 @@ func _gui_input(event: InputEvent) -> void:
 		if label:
 			return
 		_resume = preview.is_playing()
+		_scrub_start = preview.player.elapsed
 		_scrubbing = true
 		_scrub(event.position.x)
 		accept_event()

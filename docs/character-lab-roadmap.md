@@ -309,6 +309,14 @@ Clicar ou arrastar na régua suspende o avanço durante o gesto e reconstrói a 
 
 **Verificações da 8.8.3.** Godot 4.5.1 com `--headless --path .`, editor, inicialização e dez cenas do Lab com `--fixed-fps 60 --quit-after 300`. Foram 550 verificações, zero falhas e saída 0. Capturas em 1200 × 720 e 640 × 360 com `storm_eye` e efeitos temporários confirmaram o enquadramento, os indicadores e a régua fixa. A edição direta das barras e marcadores permanece na 8.8.5.
 
+**8.8.4 — Histórico e atalhos.** O Lab usa `UndoRedo` do Godot com até 100 operações por cópia de trabalho. Slots do mesmo personagem compartilham o histórico e a configuração, mantendo relógios independentes. Ao trocar de personagem, o histórico anterior permanece disponível enquanto outro slot usar aquela cópia. Descartar ou recarregar cria um histórico novo. Salvar com sucesso marca o ponto limpo sem apagar a pilha. Desfazer além desse ponto volta a indicar mudanças pendentes.
+
+O histórico reúne edições de chão, FPS, loop persistente, segmentos, âncoras, eventos, efeitos e colisões. Arrastes são agrupados até soltar o botão. As versões preservam as referências compartilhadas de geometria. Selecionar, navegar, trocar direção, ajustar o zoom e controlar a reprodução são operações temporárias. Os botões na barra superior permitem desfazer e refazer sem usar o teclado.
+
+Com o foco fora dos controles que tratam as teclas localmente, usar Espaço para Play/Pause, ← e → para frames, Home e End para os extremos da composição, Ctrl + S para salvar, Ctrl + Z para desfazer e Ctrl + Shift + Z ou Ctrl + Y para refazer. Escape cancela o arraste de âncora, colisão ou playhead, ou reverte a edição de texto ativa no Inspector. Campos de texto e numéricos preservam os atalhos locais.
+
+**Verificações da 8.8.4.** Godot 4.5.1 headless, editor, inicialização e 11 cenas do Lab a 60 FPS fixos, com limite de 300 frames. Foram 591 verificações, incluindo 41 de histórico, zero falhas e saída 0. Cliques simulados em 640 × 360 confirmaram o acesso aos botões e a transição entre estados limpo e pendente. Validar interativamente operações contínuas, o foco dos campos e a edição em múltiplos slots.
+
 **Limite da etapa 8.** O mínimo jogável inclui o projétil linear do Wind Burst, acerto isolado por execução e um upgrade de velocidade. Trajetórias guiadas, ricochetes, perfuração avançada, pooling, migração geral do elenco, balanceamento e editor de projéteis ficam para o desenvolvimento futuro.
 
 ## Persistência e validação incremental
@@ -356,6 +364,6 @@ Marcar uma etapa somente após cumprir seus critérios de conclusão e registrar
     - [x] 8.8.1 Grid de direções — validação manual concluída
     - [x] 8.8.2 Preservação do estado de reprodução e da direção nas trocas de seleção — validação manual concluída
     - [x] 8.8.3 Navegação em tempo efetivo, playhead, zoom temporal, rolagem, enquadramento e snap opcional — validação manual concluída
-    - [ ] 8.8.4 Undo/Redo por configuração de trabalho e atalhos locais respeitando o foco
+    - [x] 8.8.4 Undo/Redo por configuração de trabalho e atalhos locais respeitando o foco — validação manual concluída
     - [ ] 8.8.5 Edição direta de keyframes, eventos, efeitos, janelas e segmentos na timeline
     - [ ] 8.8.6 Proteção contra perda de alterações, feedback e acabamento visual dos três modos

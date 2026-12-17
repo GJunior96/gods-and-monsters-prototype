@@ -17,6 +17,8 @@ var effects := CharacterEffectPlayer.new()
 var config := CharacterAnimationConfig.new()
 var config_path := ""
 var dirty := false
+const EditHistory := preload("res://tools/character_lab/edit_history.gd")
+var edit_history: EditHistory
 var _initial_ground := 0.0
 const HISTORY_LIMIT := 100
 var event_history: Array[Dictionary] = []
@@ -292,6 +294,7 @@ func set_loop_enabled(enabled: bool) -> void:
 
 
 func _load_config() -> void:
+	edit_history = null
 	dirty = false
 	sprite.position.y = 0.0
 	config = CharacterAnimationConfig.new()
@@ -431,6 +434,26 @@ func edit_settings(fps: float, loop: bool) -> void:
 	player.set_fps(fps)
 	player.set_loop(loop)
 	dirty = true
+
+
+func restore_version(version: CharacterAnimationConfig, restore_settings: bool) -> void:
+	var time := player.elapsed
+	var resume := is_playing()
+	var previous := config.get_animation(current_action)
+	var action := version.get_animation(current_action)
+	_clear_idle()
+	effects.clear()
+	config = version
+	dirty = edit_history.dirty()
+	_apply_ground()
+	player.update_timeline(action)
+	var settings_changed := previous != action and (not previous or not action \
+			or previous.base_fps != action.base_fps or previous.loop != action.loop)
+	if restore_settings or settings_changed:
+		restore_action_settings()
+	seek_time(time)
+	if resume and player.elapsed < total_duration():
+		play()
 
 
 func discard_changes() -> void:

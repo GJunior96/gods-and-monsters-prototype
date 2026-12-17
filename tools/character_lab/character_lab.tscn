@@ -92,6 +92,20 @@ toggle_mode = true
 unique_name_in_owner = true
 size_flags_horizontal = 3
 
+[node name="UndoEdit" type="Button" parent="UI/PanelContainer/Layout/Modes"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(28, 0)
+text = "↶"
+tooltip_text = "Desfazer (Ctrl + Z)"
+disabled = true
+
+[node name="RedoEdit" type="Button" parent="UI/PanelContainer/Layout/Modes"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(28, 0)
+text = "↷"
+tooltip_text = "Refazer (Ctrl + Shift + Z ou Ctrl + Y)"
+disabled = true
+
 [node name="TimelineToggle" type="Button" parent="UI/PanelContainer/Layout/Modes"]
 unique_name_in_owner = true
 text = "Timeline"
