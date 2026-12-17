@@ -80,6 +80,7 @@ func clear_selection() -> void:
 func select_effect(index: int) -> void:
 	if not %NewEffect.visible or index < 0 or index >= _effects.size() or not _effects[index]:
 		return
+	%CollisionEditor.clear_selection()
 	%EventEditor.clear_selection()
 	%AnchorEditor.clear_selection()
 	timeline._select(null)
@@ -196,6 +197,7 @@ func _choose(path: String) -> void:
 	elif selected >= 0:
 		_effects[selected] = _effects[selected].duplicate()
 		_effects[selected].scene = scene
+		_effects[selected].visual_shape = null
 	else:
 		return
 	_commit()
@@ -230,6 +232,8 @@ func _edit(_value = null) -> void:
 		return
 	var fx := _effects[selected].duplicate() as AnimationEffect
 	_visibility(true)
+	if fx.effect_id != id:
+		preview._working_action().rename_collision_binding(fx.effect_id, id, true)
 	fx.effect_id = id
 	fx.enabled = %FxEnabled.button_pressed
 	fx.start_frame = int(%FxStart.value)
@@ -257,6 +261,11 @@ func _edit(_value = null) -> void:
 
 
 func _delete() -> void:
+	for group in preview.config.get_animation(preview.current_action).collisions:
+		for box in group.shapes:
+			if box.effect_id == _effects[selected].effect_id:
+				%FxWarning.text = "Desvincule a hitbox %s antes de excluir." % box.id
+				return
 	_visibility(true)
 	_effects.remove_at(selected)
 	clear_selection()

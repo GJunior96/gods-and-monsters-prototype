@@ -75,6 +75,7 @@ func clear_selection() -> void:
 func select_event(index: int) -> void:
 	if not visible or index < 0 or index >= _events.size() or not _events[index]:
 		return
+	%CollisionEditor.clear_selection()
 	%EffectEditor.clear_selection()
 	%AnchorEditor.clear_selection()
 	timeline._select(null)

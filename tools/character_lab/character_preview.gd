@@ -46,8 +46,61 @@ func _process(delta: float) -> void:
 	for item: CharacterEffectPlayer.Instance in effects.instances.values():
 		var fx := item.effect
 		if fx.placement == AnimationEffect.Placement.TRAVELING:
-			var angle := item.launch.get_rotation() + deg_to_rad(fx.preview_angle_degrees)
-			item.root.global_position = item.launch.origin + Vector2.from_angle(angle) * fx.preview_speed * item.elapsed_seconds
+			item.root.global_transform = _travel_pose(fx, item.launch, item.elapsed_seconds)
+
+
+func _travel_pose(fx: AnimationEffect, launch: Transform2D, seconds: float) -> Transform2D:
+	var angle := launch.get_rotation() + deg_to_rad(fx.preview_angle_degrees)
+	launch.origin += Vector2.from_angle(angle) * fx.preview_speed * seconds
+	return launch
+
+
+func _effect_pose(fx: AnimationEffect, interval: Dictionary) -> Transform2D:
+	var key: Variant = [fx, interval.passage] if fx.allow_overlap else fx
+	var instance: CharacterEffectPlayer.Instance = effects.instances.get(key)
+	if instance and instance.passage == interval.passage and instance.cycle == player.cycle:
+		return global_transform.affine_inverse() * instance.root.global_transform
+	# A hitbox continua independente da visibilidade e do fim da instância visual.
+	var pose := player.effect_anchor(fx)
+	if fx.follow and _idle_player and not sprite.visible and _idle_player.get_anchor(fx.anchor_name):
+		pose = _idle_player.get_anchor(fx.anchor_name)
+	var local := CharacterEffectPlayer.local_pose(fx, pose)
+	if fx.placement == AnimationEffect.Placement.TRAVELING:
+		return global_transform.affine_inverse() * _travel_pose(fx, global_transform * local, player.elapsed - interval.launch)
+	return local
+
+
+func collision_instances(box: AnimationCollision, kind: int) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var action := config.get_animation(current_action)
+	if box.effect_id:
+		if not action:
+			return result
+		var fx := action.find_effect(box.effect_id)
+		var seen := {}
+		for interval in player.hit_intervals(box, action):
+			if seen.has(interval.passage):
+				continue
+			if player.elapsed + 0.0000001 >= interval.begin and player.elapsed + 0.0000001 < interval.end:
+				seen[interval.passage] = true
+				result.append({"base": _effect_pose(fx, interval), "active": box.enabled})
+		# Permitir editar a forma fora da janela, enquanto o efeito estiver visível.
+		if result.is_empty() and fx and fx.enabled and (not fx.anchor_name or player.effect_anchor(fx)):
+			for window in player.active_windows(fx):
+				window.launch = window.begin
+				result.append({"base": _effect_pose(fx, window), "active": false})
+		return result
+	var base := Transform2D.IDENTITY
+	if box.anchor_name:
+		var pose := player.get_anchor(box.anchor_name)
+		if not pose:
+			return result
+		base = Transform2D(deg_to_rad(pose.rotation_degrees), pose.position)
+	var active := box.enabled
+	if kind == AnimationCollisionSet.Kind.HIT:
+		active = player.elapsed < player.cycle_duration() and box.active_at(player.source_frame())
+	result.append({"base": base, "active": active})
+	return result
 
 
 func total_duration() -> float:
@@ -313,6 +366,44 @@ func _load_config() -> void:
 		config_path = ""
 		return
 	config = saved.duplicate_deep(Resource.DEEP_DUPLICATE_INTERNAL) as CharacterAnimationConfig
+	# Isolar formas externas sem copiar PackedScenes ou texturas.
+	var copies := {}
+	config.collisions = _copy_groups(config.collisions, copies)
+	for i in config.animations.size():
+		var action := config.animations[i]
+		if not action or action.collisions.is_empty():
+			continue
+		action = action.duplicate()
+		config.animations[i] = action
+		action.collisions = _copy_groups(action.collisions, copies)
+		action.effects = action.effects.duplicate()
+		for j in action.effects.size():
+			var fx := action.effects[j]
+			if fx and fx.visual_shape:
+				if not copies.has(fx.visual_shape):
+					copies[fx.visual_shape] = fx.visual_shape.duplicate()
+				action.effects[j] = fx.duplicate()
+				action.effects[j].visual_shape = copies[fx.visual_shape]
+
+
+func _copy_groups(groups: Array[AnimationCollisionSet], copies: Dictionary) -> Array[AnimationCollisionSet]:
+	var result: Array[AnimationCollisionSet] = []
+	for group in groups:
+		if not group:
+			continue
+		var local := group.duplicate() as AnimationCollisionSet
+		local.shapes = []
+		for box in group.shapes:
+			if not box or not box.shape:
+				continue
+			var copy := box.duplicate() as AnimationCollision
+			copy.windows = box.windows.duplicate()
+			if not copies.has(box.shape):
+				copies[box.shape] = box.shape.duplicate()
+			copy.shape = copies[box.shape]
+			local.shapes.append(copy)
+		result.append(local)
+	return result
 
 
 func _apply_ground() -> void:

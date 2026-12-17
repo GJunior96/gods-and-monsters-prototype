@@ -5,6 +5,8 @@ signal navigated
 signal anchor_picked(anchor_name: StringName)
 signal segment_picked
 signal effect_picked(index: int)
+var _areas: Array[AnimationCollision] = []
+var _kinds: Array[int] = []
 var selected_effect := -1
 var _effects: Array[AnimationEffect] = []
 
@@ -41,6 +43,7 @@ var _previous_frame := -1
 func _ready() -> void:
 	%TimeScroll.resized.connect(func(): _previous_frame = -1)
 	resized.connect(func(): _previous_frame = -1)
+	%CollisionTracks.toggled.connect(func(_on: bool): _expand_tracks(%AnchorTracks.button_pressed))
 	%EffectTracks.toggled.connect(func(_on: bool): _expand_tracks(%AnchorTracks.button_pressed))
 	%EventTrack.toggled.connect(func(_on: bool): _expand_tracks(%AnchorTracks.button_pressed))
 	%AnchorTracks.toggled.connect(_expand_tracks)
@@ -229,7 +232,7 @@ func _sync() -> void:
 			player.elapsed - player.cycle_duration(), player.elapsed, preview.total_duration()]
 	if not player.timeline_error.is_empty():
 		%TimeStatus.text = player.timeline_error
-	if _effects.size() and %EffectTracks.button_pressed:
+	if (_effects.size() and %EffectTracks.button_pressed) or (_areas.size() and %CollisionTracks.button_pressed):
 		queue_redraw()
 	var tail_time := player.elapsed if preview.in_extension() else -1.0
 	if frame != _previous_frame or _tail_time != tail_time:
@@ -354,6 +357,8 @@ func _expand_tracks(expanded: bool) -> void:
 	var rows := (_tracks.size() if expanded else 0) + int(_event_row)
 	if %EffectTracks.button_pressed:
 		rows += _effects.size()
+	if %CollisionTracks.button_pressed:
+		rows += _areas.size()
 	_gutter = 110.0 if rows else 0.0
 	custom_minimum_size = Vector2(_count * MIN_FRAME_WIDTH + _gutter + _tail_width, TRACK_TOP + rows * KEY_ROW)
 	# Reservar uma linha completa mesmo com a barra de rolagem horizontal.
@@ -369,6 +374,18 @@ func _gui_input(event: InputEvent) -> void:
 	var cell := _cell_width()
 	var frame := clampi(floori((event.position.x - _gutter) / cell) + 1, 1, _count)
 	var label: bool = event.position.x < _gutter + %TimeScroll.scroll_horizontal and _gutter > 0
+	var area := floori((event.position.y - _collision_top()) / KEY_ROW)
+	if %CollisionTracks.button_pressed and area >= 0 and area < _areas.size():
+		if not label:
+			if _extension > 0 and event.position.x >= size.x - _tail_width:
+				preview.seek_time(preview.total_duration() - (size.x - event.position.x) * _extension / _tail_width)
+			else:
+				preview.player.seek(frame)
+			navigated.emit()
+		if editable:
+			%CollisionEditor.pick(_areas[area], _kinds[area])
+		_sync()
+		return
 	if not label and _extension > 0 and event.position.x >= size.x - _tail_width:
 		var fraction: float = 1.0 - (size.x - event.position.x) / _tail_width
 		preview.seek_time(preview.player.cycle_duration() + fraction * _extension)
@@ -470,6 +487,8 @@ func _draw() -> void:
 			_draw_keys(cell)
 		if %EffectTracks.button_pressed:
 			_draw_effects(cell)
+		if %CollisionTracks.button_pressed:
+			_draw_collisions(cell)
 	var head := _head_x()
 	draw_line(Vector2(head, 0), Vector2(head, size.y), Color("75d8ff"), 2.0)
 	if _gutter > 0:
@@ -483,6 +502,10 @@ func _draw() -> void:
 				if _effects[i]:
 					draw_string(font, Vector2(left + 6, _effect_top() + KEY_ROW * i + 16),
 						str(_effects[i].effect_id), HORIZONTAL_ALIGNMENT_LEFT, 98, 12, Color("79e4bb"))
+		if %CollisionTracks.button_pressed:
+			for i in _areas.size():
+				draw_string(font, Vector2(left + 6, _collision_top() + KEY_ROW * i + 16),
+					str(_areas[i].id), HORIZONTAL_ALIGNMENT_LEFT, 98, 12, %CollisionOverlay.COLORS[_kinds[i]])
 		if not %AnchorTracks.button_pressed:
 			return
 		for row in _tracks.size():
@@ -578,3 +601,58 @@ func _draw_effects(cell: float) -> void:
 			draw_rect(rect, tint if fx.enabled else Color("474957"))
 			if i == selected_effect:
 				draw_rect(rect, Color("8cfacf"), false, 2)
+
+
+func refresh_collisions() -> void:
+	_areas.clear()
+	_kinds.clear()
+	for kind in 3:
+		var group := preview.config.collision_group(preview.current_action, preview.current_direction, kind)
+		if group:
+			for box in group.shapes:
+				_areas.append(box)
+				_kinds.append(kind)
+	%CollisionTracks.visible = not _areas.is_empty()
+	_expand_tracks(%AnchorTracks.button_pressed)
+
+
+func _collision_top() -> float:
+	return _effect_top() + (_effects.size() * KEY_ROW if %EffectTracks.button_pressed else 0.0)
+
+
+func reveal_collision(box: AnimationCollision) -> void:
+	var row := _areas.find(box)
+	if row >= 0 and %CollisionTracks.button_pressed:
+		_reveal_y.call_deferred(_collision_top() + row * KEY_ROW)
+
+
+func _draw_collisions(cell: float) -> void:
+	var action := preview.config.get_animation(preview.current_action)
+	var body := preview.player.cycle_duration()
+	for i in _areas.size():
+		var box := _areas[i]
+		var y := _collision_top() + i * KEY_ROW
+		var color: Color = %CollisionOverlay.COLORS[_kinds[i]]
+		var active := false
+		for sample in preview.collision_instances(box, _kinds[i]):
+			active = active or sample.active
+		color.a = (0.85 if active else 0.4) if box.enabled else 0.15
+		if box == %CollisionEditor.selected:
+			draw_rect(Rect2(0, y, size.x, KEY_ROW), Color("233757"))
+		if _kinds[i] != AnimationCollisionSet.Kind.HIT:
+			draw_rect(Rect2(_gutter, y + 6, size.x - _gutter, KEY_ROW - 12), color)
+			continue
+		if box.effect_id and action:
+			for interval in preview.player.hit_intervals(box, action):
+				for pair in preview.player.hit_ranges(interval):
+					draw_rect(Rect2(_gutter + pair.x * cell, y + 3, maxf(2, (pair.y - pair.x) * cell), KEY_ROW - 6), color)
+				if interval.end > body and _extension > 0:
+					var start := maxf(body, interval.begin)
+					var scale_x := _tail_width / _extension
+					draw_rect(Rect2(size.x - _tail_width + (start - body) * scale_x, y + 3,
+						(interval.end - start) * scale_x, KEY_ROW - 6), color)
+		else:
+			for pair in box.windows:
+				draw_rect(Rect2(_gutter + (pair.x - 1) * cell, y + 3, (pair.y - pair.x) * cell, KEY_ROW - 6), color)
+		if preview.player.crossed_hits.has(box) and not active:
+			draw_circle(Vector2(_head_x(), y + KEY_ROW / 2), 4, Color.WHITE)

@@ -40,7 +40,7 @@ func is_hidden(item: CharacterPreview, anchor_name: StringName) -> bool:
 
 
 func _handle_pointer(event: InputEvent) -> void:
-	if not visible or not editable or not active:
+	if %CollisionOverlay.dragging or not visible or not editable or not active:
 		return
 	var mapping := marker_transform(active)
 	if event is InputEventMouseMotion and _dragging:

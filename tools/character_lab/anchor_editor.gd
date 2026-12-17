@@ -238,6 +238,7 @@ func _rename() -> void:
 			data[i] = data[i].duplicate()
 			data[i].anchor_name = id
 	preview.replace_effects(data)
+	preview._working_action().rename_collision_binding(selected, id, false)
 	if overlay.is_hidden(preview, selected):
 		_show_selected(true)
 		overlay.hidden_names[overlay.visibility_id(preview, id)] = true
@@ -251,6 +252,11 @@ func _confirm_remove() -> void:
 		if fx and fx.anchor_name == selected:
 			%ConfirmDeleteAnchor.dialog_text += "\nEfeitos associados ficarão suspensos até receberem uma âncora válida."
 			break
+	for group in preview.config.get_animation(preview.current_action).collisions:
+		for box in group.shapes:
+			if box.anchor_name == selected:
+				%ConfirmDeleteAnchor.dialog_text += "\nColisões vinculadas ficarão suspensas."
+				break
 	%ConfirmDeleteAnchor.popup_centered()
 
 

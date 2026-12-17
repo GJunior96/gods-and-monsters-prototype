@@ -59,6 +59,7 @@ var fps := 24.0
 var loop := true
 var configured := true
 var elapsed := 0.0
+var crossed_hits: Array[AnimationCollision] = []
 var original_duration := 0.0
 var effective_duration := 0.0
 var active_segment: AnimationSegment
@@ -156,6 +157,7 @@ func refresh_events(config: AnimationConfig) -> void:
 
 
 func _reset_emission() -> void:
+	crossed_hits.clear()
 	cycle = 1
 	_played.clear()
 	_in_cycle.clear()
@@ -175,6 +177,7 @@ func advance(delta: float, preview_action: AnimationConfig = null) -> void:
 		var extra := floori((target + 1e-10) / duration)
 		wraps = 1 + extra
 		target -= extra * duration
+	_trace_hits(preview_action, target, wraps)
 	if _event_frames.is_empty():
 		cycle += wraps
 		if wraps:
@@ -337,7 +340,14 @@ func anchor_names() -> Array:
 
 
 func _locate(source: int, passage: int) -> void:
+	crossed_hits.clear()
 	_initial_pending = false
+	elapsed = frame_time(source, passage)
+	_ended = false
+	_present()
+
+
+func frame_time(source: int, passage := 1) -> float:
 	var time := (source - 1) / fps
 	if configured:
 		for span in _spans:
@@ -351,9 +361,7 @@ func _locate(source: int, passage: int) -> void:
 				time = span.time_at(offset, fps)
 				break
 			time = span.start_time + span.duration + (source - 1 - segment.end_frame) / fps
-	elapsed = time
-	_ended = false
-	_present()
+	return time
 
 
 func seek(source: int) -> void:
@@ -385,6 +393,7 @@ func restart() -> void:
 
 
 func seek_time(seconds: float, duration: float) -> void:
+	crossed_hits.clear()
 	pause()
 	_initial_pending = false
 	elapsed = clampf(seconds, 0.0, duration)
@@ -520,6 +529,16 @@ func preview_duration(action: AnimationConfig, later_cycle := false) -> float:
 		for effect in action.effects:
 			if effect:
 				duration = maxf(duration, effect_end(effect, later_cycle))
+		var group := hit_group(action)
+		if group:
+			for box in group.shapes:
+				if not box.enabled or not box.effect_id:
+					continue
+				var fx := action.find_effect(box.effect_id)
+				if fx and effect_end(fx, later_cycle) > 0:
+					var start: float = effect_window(fx, false, -1).begin
+					for interval in box.windows:
+						duration = maxf(duration, start + interval.y)
 	return duration
 
 
@@ -564,3 +583,108 @@ func _source_ranges(start: float, end: float) -> Array[Vector2]:
 	if start < end:
 		ranges.append(Vector2(start - extra, end - extra))
 	return ranges
+
+
+func hit_group(action: AnimationConfig) -> AnimationCollisionSet:
+	var kind := AnimationCollisionSet.Kind.HIT
+	var local := AnimationCollisionSet.find_in(action.collisions, kind, _direction)
+	return local if local else AnimationCollisionSet.find_in(action.collisions, kind)
+
+
+# Intervalos em segundos efetivos. Frames de origem começam em 1, fim exclusivo.
+func hit_intervals(box: AnimationCollision, action: AnimationConfig, later_cycle := false) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if box.anchor_name and not _anchor_keys.has(box.anchor_name):
+		return result
+	if box.effect_id:
+		var fx := action.find_effect(box.effect_id)
+		if not fx or not fx.enabled or not fx.scene or (fx.anchor_name and not _anchor_keys.has(fx.anchor_name)):
+			return result
+		if fx.repeat_policy == AnimationEvent.RepeatPolicy.ONCE_PER_PLAYBACK and (cycle > 1 or later_cycle):
+			return result
+		var last := effect_window(fx, false, -1)
+		if last.is_empty():
+			return result
+		var count: int = last.passage if fx.repeat_policy == AnimationEvent.RepeatPolicy.EVERY_PASS else 1
+		var limit := INF if fx.use_seconds and fx.finish_independently else cycle_duration()
+		for i in range(count, 0, -1):
+			var occurrence := last if i == count else effect_window(fx, false, i)
+			for window in box.windows:
+				var begin: float = occurrence.begin + window.x
+				var end := minf(limit, occurrence.begin + window.y)
+				if end > begin:
+					result.append({"begin": begin, "end": end, "launch": occurrence.begin, "passage": occurrence.passage})
+			if not fx.allow_overlap:
+				limit = occurrence.begin
+		return result
+	var extra := 0
+	var first := 1
+	if configured:
+		for span in _spans:
+			var segment := span.segment
+			_append_hit_range(result, box, first, segment.start_frame, extra)
+			for i in span.passes:
+				_append_hit_range(result, box, segment.start_frame, segment.end_frame + 1, extra)
+				if i + 1 < span.passes:
+					extra += segment.get_frame_count()
+			first = segment.end_frame + 1
+	_append_hit_range(result, box, first, _count + 1, extra)
+	return result
+
+
+func _append_hit_range(result: Array[Dictionary], box: AnimationCollision, first: int, limit: int, extra: int) -> void:
+	for window in box.windows:
+		var start := maxi(first, int(window.x))
+		var end := mini(limit, int(window.y))
+		if end > start:
+			result.append({"begin": _time_at_distance(start - 1 + extra),
+				"end": _time_at_distance(end - 1 + extra), "passage": 1})
+
+
+func hit_ranges(interval: Dictionary) -> Array[Vector2]:
+	var body := cycle_duration()
+	if interval.begin >= body:
+		return []
+	return _source_ranges(_distance_at(interval.begin), _distance_at(minf(body, interval.end)))
+
+
+# Projetar o passo uma vez, sem enumerar todas as passagens a cada atualização.
+func _crosses_source(box: AnimationCollision, ranges: Array[Vector2]) -> bool:
+	if box.anchor_name and not _anchor_keys.has(box.anchor_name):
+		return false
+	for pair in box.windows:
+		for part in ranges:
+			if part.x < pair.y - 1 and part.y >= pair.x - 1:
+				return true
+	return false
+
+
+func _trace_hits(action: AnimationConfig, target: float, wraps: int) -> void:
+	crossed_hits.clear()
+	if not action:
+		return
+	var group := hit_group(action)
+	if not group:
+		return
+	var ranges: Array[Vector2] = []
+	var body := cycle_duration()
+	if elapsed < body:
+		ranges = _source_ranges(_distance_at(elapsed), _distance_at(body if wraps else minf(target, body)) + 1e-7)
+	if wraps:
+		ranges.append_array(_source_ranges(0, _distance_at(body if wraps > 1 else minf(target, body)) + 1e-7))
+	for box in group.shapes:
+		if not box.enabled:
+			continue
+		if not box.effect_id:
+			if _crosses_source(box, ranges):
+				crossed_hits.append(box)
+			continue
+		for interval in hit_intervals(box, action):
+			if elapsed < interval.end and (wraps > 0 or target + 1e-10 >= interval.begin):
+				crossed_hits.append(box)
+				break
+		if wraps and not crossed_hits.has(box):
+			for interval in hit_intervals(box, action, true):
+				if wraps > 1 or target + 1e-10 >= interval.begin:
+					crossed_hits.append(box)
+					break

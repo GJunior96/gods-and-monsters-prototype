@@ -1,6 +1,8 @@
 extends Resource
 class_name AnimationConfig
 
+@export var collisions: Array[AnimationCollisionSet] = []
+
 @export_group("Animation")
 @export var action_name: StringName = &"idle"
 @export_range(1.0, 120.0, 1.0) var base_fps: float = 24.0
@@ -79,3 +81,19 @@ static func sample_anchor(keys: Array[AnimationAnchor], frame: float) -> AnchorP
 		pose.rotation_degrees = rad_to_deg(lerp_angle(
 			deg_to_rad(a.rotation_degrees), deg_to_rad(b.rotation_degrees), t))
 	return pose
+
+
+func find_effect(id: StringName) -> AnimationEffect:
+	for effect in effects:
+		if effect and effect.effect_id == id:
+			return effect
+	return null
+
+
+func rename_collision_binding(previous: StringName, next: StringName, effect: bool) -> void:
+	for group in collisions:
+		for box in group.shapes:
+			if effect and box.effect_id == previous:
+				box.effect_id = next
+			elif not effect and box.anchor_name == previous:
+				box.anchor_name = next

@@ -14,6 +14,9 @@
 [ext_resource type="Script" path="res://tools/character_lab/anchor_overlay.gd" id="9_overlay"]
 [ext_resource type="Script" path="res://tools/character_lab/anchor_editor.gd" id="10_anchors"]
 
+[ext_resource type="Script" path="res://tools/character_lab/collision_editor.gd" id="13_boxes"]
+[ext_resource type="Script" path="res://tools/character_lab/collision_overlay.gd" id="14_boxes"]
+
 [ext_resource type="Script" path="res://tools/character_lab/effect_editor.gd" id="12_fx"]
 
 [ext_resource type="Script" path="res://tools/character_lab/event_editor.gd" id="11_events"]
@@ -258,6 +261,10 @@ unique_name_in_owner = true
 autowrap_mode = 3
 visible = false
 
+[node name="CollisionEditor" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
+unique_name_in_owner = true
+script = ExtResource("13_boxes")
+
 [node name="Separate" type="HSeparator" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/Selection/SelectorsScroll/Selectors"]
 unique_name_in_owner = true
 
@@ -332,6 +339,14 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("6_guides")
+
+[node name="CollisionOverlay" type="Control" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center/Display"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("14_boxes")
 
 [node name="AnchorOverlay" type="Control" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Center/Display"]
 unique_name_in_owner = true
@@ -622,6 +637,10 @@ text = "Voltar"
 [node name="ConfirmDeleteAnchor" type="ConfirmationDialog" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties/AnchorInspector"]
 unique_name_in_owner = true
 title = "Excluir âncora"
+
+[node name="CollisionInspector" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties"]
+unique_name_in_owner = true
+visible = false
 
 [node name="EffectInspector" type="VBoxContainer" parent="UI/PanelContainer/Layout/TimeSplit/Workspace/MainSplit/Inspector/PropertiesScroll/Properties"]
 unique_name_in_owner = true
@@ -995,6 +1014,13 @@ text = "FX"
 toggle_mode = true
 button_pressed = true
 tooltip_text = "Trilhas de efeitos"
+
+[node name="CollisionTracks" type="Button" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout/TimelineHeader"]
+unique_name_in_owner = true
+text = "Áreas"
+toggle_mode = true
+button_pressed = true
+tooltip_text = "Trilhas de colisão"
 
 [node name="Durations" type="Label" parent="UI/PanelContainer/Layout/TimeSplit/TimelinePanel/TimelineLayout/TimelineHeader"]
 unique_name_in_owner = true

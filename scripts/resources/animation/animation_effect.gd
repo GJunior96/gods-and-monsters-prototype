@@ -3,6 +3,8 @@ extends Resource
 
 @export var effect_id: StringName
 @export var scene: PackedScene
+## Geometria opcional para cenas visuais com raiz Polygon2D.
+@export var visual_shape: ShapeData
 @export var enabled := true
 @export_range(1, 100000, 1) var start_frame := 1
 @export var use_seconds := false

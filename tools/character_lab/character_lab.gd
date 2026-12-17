@@ -74,6 +74,8 @@ func _process(_delta: float) -> void:
 
 
 func _connect_signals() -> void:
+	%CollisionEditor.changed.connect(_on_effects_changed)
+	%CollisionEditor.paused.connect(_update_play_pause_button)
 	%EffectEditor.effects_changed.connect(_on_effects_changed)
 	%EventEditor.events_changed.connect(_on_events_changed)
 	%EventEditor.navigated.connect(_update_play_pause_button)
@@ -306,6 +308,7 @@ func _update_frame_controls() -> void:
 	%AnchorEditor.bind_preview(character_preview, mode == Mode.EDIT, mode == Mode.GAME)
 	%EventEditor.bind_preview(character_preview, mode == Mode.EDIT)
 	%EffectEditor.bind_preview(character_preview, mode == Mode.EDIT)
+	%CollisionEditor.bind_preview(character_preview, mode == Mode.EDIT)
 	var total: int = character_preview.get_frame_count()
 
 	frame_slider.min_value = 0
@@ -487,6 +490,7 @@ func _on_events_changed() -> void:
 
 
 func _on_effects_changed() -> void:
+	%Timeline.refresh_collisions()
 	_share_changes()
 	_update_save_controls()
 

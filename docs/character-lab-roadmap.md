@@ -216,6 +216,14 @@ A ordem abaixo é a sequência de entrega. As dependências indicam quais capaci
 - Uma edição de geometria compartilhada se reflete no efeito e na hitbox. Com formas independentes, alterar uma preserva a outra.
 - O preview permite inspecionar os limites das janelas e as passagens repetidas sem aplicar dano. Janelas curtas atravessadas em um passo ficam cobertas por regressão.
 
+**Implementação da etapa 7**
+
+- Em Edit, criar e nomear múltiplas formas, arrastar o centro e redimensionar pela alça. O Inspector permite ajuste numérico e rotação. Compare e Game Preview permitem inspeção. A visibilidade de cada categoria é independente da habilitação salva.
+- Corpo e hurtbox aceitam círculo, retângulo e cápsula. O padrão do personagem pode ser substituído por animação e depois por direção, por categoria. Restaurar a herança remove a substituição local. Hitboxes começam na animação e também aceitam arco e cone.
+- A trilha Áreas usa intervalos com início inclusivo e fim exclusivo. Origem e âncora usam frames de origem a partir de 1. Efeitos usam segundos desde cada lançamento. Ao desvincular um efeito, uma janela inteiramente posterior à ação passa para o último frame, com aviso.
+- A hitbox acompanha a transformação do efeito mesmo com a visualização oculta. Para efeitos independentes em segundos, o preview cobre também o fim da última janela. O WindBlast V5 mantém geometria própria. O compartilhamento opcional de `ShapeData` atende a arcos e cones com cena visual de raiz `Polygon2D`.
+- Validação no Godot 4.5.1 com `--headless --path .`, editor (`--editor --quit`), inicialização (`--quit-after 120`) e nove cenas de testes do Character Lab (`--fixed-fps 60 --quit-after 300`). Foram 404 verificações, incluindo 37 de colisões, zero falhas e saída 0. Capturas de Edit e Game Preview conferidas com Shogar e WindBlast V5. Pendente validação interativa dos controles e alinhamento em diferentes direções e níveis de zoom.
+
 ### 8. `feat/character-lab-integration`
 
 **Dependências** — Etapas 1 a 7.
@@ -260,5 +268,5 @@ Marcar uma etapa somente após cumprir seus critérios de conclusão e registrar
 - [ ] 4. Âncoras direcionais — implementação e regressões concluídas, validação manual pendente
 - [ ] 5. Eventos sincronizados — implementação e regressões concluídas, validação manual pendente
 - [x] 6. Efeitos, partículas e continuidade após a ação (6.1) — implementação e regressões concluídas, validação prática com WindBlast V5 de Shogar
-- [ ] 7. Colisões e janelas de ativação
+- [ ] 7. Colisões e janelas de ativação — implementação e regressões concluídas, validação manual pendente
 - [ ] 8. Integração com gameplay

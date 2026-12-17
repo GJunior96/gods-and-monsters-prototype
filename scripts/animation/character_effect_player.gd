@@ -135,6 +135,12 @@ func sync(origin: Node2D, player: CharacterAnimationPlayer, action: AnimationCon
 			_release(key)
 
 
+static func local_pose(effect: AnimationEffect, pose: AnimationConfig.AnchorPose) -> Transform2D:
+	var angle := deg_to_rad(pose.rotation_degrees) if pose else 0.0
+	var offset := (pose.position if pose else Vector2.ZERO) + effect.offset.rotated(angle)
+	return Transform2D(angle + deg_to_rad(effect.rotation_degrees), effect.scale, 0.0, offset)
+
+
 func _sync_one(origin: Node2D, player: CharacterAnimationPlayer, effect: AnimationEffect,
 		pose: AnimationConfig.AnchorPose, window: Dictionary, key: Variant) -> void:
 	var item: Instance = instances.get(key)
@@ -158,16 +164,15 @@ func _sync_one(origin: Node2D, player: CharacterAnimationPlayer, effect: Animati
 		instances[key] = item
 		item.effect = effect
 	if fresh or effect.follow:
-		var angle := deg_to_rad(pose.rotation_degrees) if pose else 0.0
-		item.root.position = (pose.position if pose else Vector2.ZERO) + effect.offset.rotated(angle)
-		item.root.rotation = angle + deg_to_rad(effect.rotation_degrees)
-		item.root.scale = effect.scale
+		item.root.transform = local_pose(effect, pose)
 		item.root.z_index = clampi(effect.z_index + (pose.z_index if pose else 0), -4096, 4096)
 		if not effect.follow:
 			var world := item.root.global_transform
 			item.root.top_level = true
 			item.root.global_transform = world
 			item.launch = world
+	if effect.visual_shape and is_instance_valid(item.visual) and item.visual is Polygon2D:
+		item.visual.polygon = effect.visual_shape.generate()
 	if fresh:
 		item.root.add_child(item.visual)
 		item.prepare(item.visual)
